@@ -74,7 +74,7 @@ fun HomeScreen(updateSection: @Composable () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Hallo OP9 Pro!", style = MaterialTheme.typography.headlineLarge)
+        Text("Ailnard Bikecomputer", style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(8.dp))
         Text(
             "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.FLAVOR})",
