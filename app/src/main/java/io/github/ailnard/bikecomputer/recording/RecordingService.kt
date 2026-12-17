@@ -27,6 +27,7 @@ import io.github.ailnard.bikecomputer.core.Sample
 import io.github.ailnard.bikecomputer.core.SensorType
 import io.github.ailnard.bikecomputer.core.CyclingPowerMeasurement
 import io.github.ailnard.bikecomputer.core.HeartRateMeasurement
+import io.github.ailnard.bikecomputer.core.OffsetResult
 import io.github.ailnard.bikecomputer.core.Simulator
 import io.github.ailnard.bikecomputer.sensors.SensorConnections
 import io.github.ailnard.bikecomputer.sensors.SensorStore
@@ -50,6 +51,12 @@ data class RecordingStatus(
     val stats: RideStats? = null,
     /** Je gekoppeltem Sensortyp: verbunden? Typen ohne gekoppelten Sensor fehlen. */
     val sensorLinks: Map<SensorType, Boolean> = emptyMap(),
+    /** Batteriestand in % je Sensoradresse, soweit gemeldet. */
+    val batteries: Map<String, Int> = emptyMap(),
+    /** Ein verbundener Leistungsmesser kann den Nullpunktabgleich (SEN-5). */
+    val offsetSupported: Boolean = false,
+    /** Ergebnis des letzten Nullpunktabgleichs. */
+    val offsetMessage: String? = null,
 )
 
 /**
@@ -73,6 +80,7 @@ class RecordingService : Service() {
         private const val ACTION_PAUSE = "pause"
         private const val ACTION_RESUME = "resume_ride"
         private const val ACTION_LAP = "lap"
+        private const val ACTION_OFFSET = "offset"
         private const val EXTRA_SIMULATED = "simulated"
         private const val EXTRA_RESUME = "resume"
 
@@ -92,6 +100,7 @@ class RecordingService : Service() {
         fun pause(context: Context) = send(context, ACTION_PAUSE)
         fun resume(context: Context) = send(context, ACTION_RESUME)
         fun lap(context: Context) = send(context, ACTION_LAP)
+        fun calibrate(context: Context) = send(context, ACTION_OFFSET)
 
         private fun send(context: Context, action: String) {
             if (!_status.value.running) return
@@ -149,6 +158,18 @@ class RecordingService : Service() {
         }
 
         override fun onCadence(cadence: Int?) = cadenceOwnSensor.set(cadence, System.currentTimeMillis())
+
+        override fun onBattery(address: String, percent: Int) {
+            _status.value = _status.value.let { it.copy(batteries = it.batteries + (address to percent)) }
+        }
+
+        override fun onOffsetSupported(address: String) {
+            _status.value = _status.value.copy(offsetSupported = true)
+        }
+
+        override fun onOffsetResult(address: String, result: OffsetResult) {
+            _status.value = _status.value.copy(offsetMessage = result.message)
+        }
     }
     private var sensors: SensorConnections? = null
     private var sensorJob: Job? = null
@@ -165,6 +186,10 @@ class RecordingService : Service() {
             ACTION_PAUSE -> onUserEvent(RideEvent.Pause(System.currentTimeMillis()))
             ACTION_RESUME -> onUserEvent(RideEvent.Resume(System.currentTimeMillis()))
             ACTION_LAP -> onUserEvent(RideEvent.Lap(System.currentTimeMillis()))
+            ACTION_OFFSET -> {
+                _status.value = _status.value.copy(offsetMessage = "Abgleich läuft …")
+                sensors?.startOffsetCompensation()
+            }
         }
         // Nach einem Abbruch startet Android den Dienst nicht von selbst neu: Ein
         // Standort-Vordergrunddienst darf nur aus der sichtbaren App starten. Die App

@@ -7,12 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP04, Schritt 3b. AP03 ist auf `main` (`v1.0.16`), Test der Wiederverbindung durch Simon steht aus.
+- **Nächster Schritt:** AP05 (erst nach Simons Test von AP03 und AP04). AP03 ist auf `main` (`v1.0.16`), Test der Wiederverbindung durch Simon steht aus.
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Sensoren (AP03):**
   - `RecordingService` verbindet beim Start alle gekoppelten Pulsgurte (`SensorConnections`, verbindet nach Abbruch selbst neu). Der Puls kommt über `FreshValue` (3 s) in jeden GPS-Datenpunkt; im Simulator-Modus ersetzt ein echter Gurt den simulierten Puls.
-  - Datenpunkte entstehen nur mit GPS-Fix. Ohne Fix (drinnen, Tunnel) wird auch kein Puls aufgezeichnet. Ein eigener 1-Hz-Takt im Dienst würde das lösen; spätestens in AP04 klären.
+  - Datenpunkte entstehen nur mit GPS-Fix. Ohne Fix (drinnen, Tunnel) werden auch Puls, Leistung und Trittfrequenz nicht aufgezeichnet. Ein eigener 1-Hz-Takt im Dienst würde das lösen. In AP04 bewusst nicht umgesetzt (außerhalb des Pakets); Entscheidung durch Simon offen.
+  - Nullpunktabgleich und Batteriestand gibt es nur während einer Aufzeichnung, weil nur dann Verbindungen bestehen.
 - **Merkposten Aufzeichnung (AP02):**
   - Bedienereignisse (Pause, Runde …) mit ihrer echten Zeit protokollieren. Sie liegen zwischen zwei Datenpunkten. Liegt ein Ereignis auf derselben ms wie ein Datenpunkt, verarbeitet `RideComputer.compute` das Ereignis zuerst (nur Stop danach).
   - Der Simulator (`Simulator.generate()`) ist die Datenquelle für den Emulator. Er erzeugt ca. 47 min Beispielfahrt mit Aussetzern.
@@ -51,12 +52,12 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** SEN-1 bis SEN-3 · **Test Simon:** Gurt abnehmen, 1 Minute warten, wieder anlegen.
 
-### [~] AP04 Leistung und Trittfrequenz (M)
+### [T] AP04 Leistung und Trittfrequenz (M)
 1. [x] Leistungsdaten auswerten, einschließlich optionaler Felder (`core/CyclingPowerParser`)
 2. [x] Trittfrequenz aus Kurbeldaten, Überlauf und Stillstand (`core/CadenceCalculator`, Stillstand nach 3 s ohne Umdrehung = 0)
-3. [ ] Nullpunktabgleich, Batteriestand, Tempo-/Trittfrequenzsensor, geteilt in:
+3. [T] Nullpunktabgleich, Batteriestand, Tempo-/Trittfrequenzsensor, geteilt in:
    - 3a. [T] Leistungsmesser und Trittfrequenzsensor koppeln und verbinden, Leistung und Trittfrequenz in den Datenpunkt (Trittfrequenz: eigener Sensor vor Leistungsmesser; L/R-Balance als `Sample.leftBalancePercent`)
-   - 3b. [ ] Nullpunktabgleich (0x2A66) und Batteriestand (0x2A19)
+   - 3b. [T] Nullpunktabgleich (0x2A66) und Batteriestand (0x2A19) (`core/PowerControl`, GATT-Warteschlange in `SensorConnections`)
 
 **Deckt ab:** SEN-4 bis SEN-6 · **Test Simon:** Werte mit der Uhr vergleichen.
 

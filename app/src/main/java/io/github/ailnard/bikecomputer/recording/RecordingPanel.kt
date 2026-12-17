@@ -19,6 +19,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -86,6 +87,11 @@ fun RecordingPanel() {
             SensorLine("Leistung", "${last?.power ?: "--"} W$balance", status.sensorLinks[SensorType.POWER])
             val cadenceLink = status.sensorLinks[SensorType.SPEED_CADENCE] ?: status.sensorLinks[SensorType.POWER]
             SensorLine("Trittfrequenz", "${last?.cadence ?: "--"} /min", cadenceLink)
+            if (status.offsetSupported) {
+                // Kurbel senkrecht, nicht treten: Der Sensor misst dann den Nullpunkt (SEN-5).
+                TextButton(onClick = { RecordingService.calibrate(context) }) { Text("Nullpunkt abgleichen") }
+            }
+            status.offsetMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         }
         Spacer(Modifier.height(16.dp))
         when {

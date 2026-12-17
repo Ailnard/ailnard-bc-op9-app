@@ -11,6 +11,10 @@ object BleUuids {
 
     val CYCLING_POWER_SERVICE: UUID = short(0x1818)
     val CYCLING_POWER_MEASUREMENT: UUID = short(0x2A63)
+    val CYCLING_POWER_FEATURE: UUID = short(0x2A65)
+    val CYCLING_POWER_CONTROL_POINT: UUID = short(0x2A66)
+    val BATTERY_SERVICE: UUID = short(0x180F)
+    val BATTERY_LEVEL: UUID = short(0x2A19)
     val CSC_SERVICE: UUID = short(0x1816)
     val CSC_MEASUREMENT: UUID = short(0x2A5B)
 

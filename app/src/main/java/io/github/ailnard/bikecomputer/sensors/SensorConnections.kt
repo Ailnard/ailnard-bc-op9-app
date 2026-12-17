@@ -23,18 +23,27 @@ import io.github.ailnard.bikecomputer.core.CyclingPowerParser
 import io.github.ailnard.bikecomputer.core.HeartRateMeasurement
 import io.github.ailnard.bikecomputer.core.HeartRateParser
 import io.github.ailnard.bikecomputer.core.KnownSensor
+import io.github.ailnard.bikecomputer.core.OffsetResult
+import io.github.ailnard.bikecomputer.core.PowerControl
 import io.github.ailnard.bikecomputer.core.ReconnectBackoff
 import io.github.ailnard.bikecomputer.core.SensorType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import java.util.UUID
 
 /**
  * Verbindungen zu den gekoppelten Sensoren während der Aufzeichnung.
  *
- * Schaltet je nach Sensortyp die Benachrichtigungen für die Messwert-Charakteristik
- * ein (Puls 0x2A37, Leistung 0x2A63, Tempo/Trittfrequenz 0x2A5B) und meldet jede
- * Messung an [listener] auf dem Hauptthread. Die Trittfrequenz wird hier aus den
- * Kurbeldaten berechnet, je Sensor mit eigenem [CadenceCalculator].
+ * Nach dem Verbinden laufen nacheinander (Bluetooth erlaubt je Verbindung nur einen
+ * Vorgang gleichzeitig, daher die Warteschlange [Ops]):
+ * 1. Benachrichtigungen für den Messwert einschalten (Puls 0x2A37, Leistung 0x2A63,
+ *    Tempo/Trittfrequenz 0x2A5B). Danach gilt der Sensor als verbunden.
+ * 2. Leistungsmesser: Antworten des Control Points 0x2A66 einschalten und
+ *    0x2A65 lesen, ob der Nullpunktabgleich unterstützt wird (SEN-5).
+ * 3. Batteriestand 0x2A19 lesen und, falls möglich, dessen Meldungen einschalten.
+ *
+ * Messungen gehen an [listener] auf dem Hauptthread. Die Trittfrequenz wird hier
+ * aus den Kurbeldaten berechnet, je Sensor mit eigenem [CadenceCalculator].
  *
  * Wiederverbindung (SEN-2): Bricht eine Verbindung ab, wird sie geschlossen und mit
  * `autoConnect = true` neu aufgebaut. Android wartet dann selbst, bis der Sensor
@@ -55,6 +64,13 @@ class SensorConnections(
 
         /** Trittfrequenz vom eigenen Trittfrequenzsensor. */
         fun onCadence(cadence: Int?)
+
+        fun onBattery(address: String, percent: Int)
+
+        /** Ein Leistungsmesser kann den Nullpunktabgleich. */
+        fun onOffsetSupported(address: String)
+
+        fun onOffsetResult(address: String, result: OffsetResult)
     }
 
     companion object {
@@ -63,6 +79,7 @@ class SensorConnections(
 
     private val main = Handler(Looper.getMainLooper())
     private val gatts = mutableMapOf<String, BluetoothGatt>()
+    private val ops = mutableMapOf<String, Ops>()
     private val backoffs = mutableMapOf<String, ReconnectBackoff>()
     private var running = false
     private val types = mutableMapOf<String, SensorType>()
@@ -90,9 +107,19 @@ class SensorConnections(
         main.removeCallbacksAndMessages(null)
         gatts.values.forEach { runCatching { it.disconnect(); it.close() } }
         gatts.clear()
+        ops.clear()
         backoffs.clear()
         cadences.clear()
         _connected.value = emptySet()
+    }
+
+    /** Startet den Nullpunktabgleich an allen verbundenen Leistungsmessern (SEN-5). */
+    fun startOffsetCompensation() {
+        for ((address, gatt) in gatts) {
+            if (types[address] != SensorType.POWER || address !in _connected.value) continue
+            val cp = characteristic(gatt, BleUuids.CYCLING_POWER_SERVICE, BleUuids.CYCLING_POWER_CONTROL_POINT) ?: continue
+            ops[address]?.add { writeCharacteristic(gatt, cp, PowerControl.startOffsetCompensation) }
+        }
     }
 
     private fun connect(address: String, autoConnect: Boolean) {
@@ -120,6 +147,7 @@ class SensorConnections(
         _connected.value = _connected.value - address
         if (gatts[address] !== gatt) return // schon ersetzt oder gestoppt
         gatts.remove(address)
+        ops.remove(address)
         runCatching { gatt.close() }
         scheduleReconnect(address)
     }
@@ -129,6 +157,95 @@ class SensorConnections(
         backoffs[address]?.onConnected()
         cadences[address]?.reset() // Zählerstände von vor dem Abbruch gelten nicht mehr
         _connected.value = _connected.value + address
+    }
+
+    /** Dienste gefunden: Einrichtungsschritte in die Warteschlange. Läuft auf dem Hauptthread. */
+    private fun setUp(gatt: BluetoothGatt) {
+        val address = gatt.device.address
+        val type = types[address] ?: return
+        if (gatts[address] !== gatt) return
+        val queue = Ops().also { ops[address] = it }
+
+        val measurement = characteristic(gatt, type.service, type.measurement)
+        if (measurement == null) {
+            Log.w(TAG, "Dienst ${type.label} nicht gefunden bei $address")
+            return
+        }
+        queue.add { enable(gatt, measurement, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) }
+
+        if (type == SensorType.POWER) {
+            characteristic(gatt, BleUuids.CYCLING_POWER_SERVICE, BleUuids.CYCLING_POWER_CONTROL_POINT)?.let { cp ->
+                queue.add { enable(gatt, cp, BluetoothGattDescriptor.ENABLE_INDICATION_VALUE) }
+                characteristic(gatt, BleUuids.CYCLING_POWER_SERVICE, BleUuids.CYCLING_POWER_FEATURE)?.let { f ->
+                    queue.add { gatt.readCharacteristic(f) }
+                }
+            }
+        }
+        characteristic(gatt, BleUuids.BATTERY_SERVICE, BleUuids.BATTERY_LEVEL)?.let { b ->
+            queue.add { gatt.readCharacteristic(b) }
+            if (b.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) {
+                queue.add { enable(gatt, b, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) }
+            }
+        }
+    }
+
+    private fun characteristic(gatt: BluetoothGatt, service: UUID, ch: UUID) =
+        gatt.getService(service)?.getCharacteristic(ch)
+
+    /** Meldungen einschalten: lokal und über den CCCD am Sensor. */
+    private fun enable(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray): Boolean {
+        gatt.setCharacteristicNotification(ch, true)
+        val cccd = ch.getDescriptor(BleUuids.CCCD) ?: return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeDescriptor(cccd, value) == BluetoothGatt.GATT_SUCCESS
+        } else {
+            @Suppress("DEPRECATION")
+            cccd.value = value
+            @Suppress("DEPRECATION")
+            gatt.writeDescriptor(cccd)
+        }
+    }
+
+    private fun writeCharacteristic(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray): Boolean {
+        val type = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            gatt.writeCharacteristic(ch, value, type) == BluetoothGatt.GATT_SUCCESS
+        } else {
+            @Suppress("DEPRECATION")
+            ch.value = value
+            ch.writeType = type
+            @Suppress("DEPRECATION")
+            gatt.writeCharacteristic(ch)
+        }
+    }
+
+    /**
+     * Warteschlange der GATT-Vorgänge einer Verbindung. Ein Vorgang gibt `true` zurück,
+     * wenn er gestartet wurde; dann wartet die Schlange auf dessen Rückmeldung ([done]).
+     */
+    private inner class Ops {
+        private val queue = ArrayDeque<() -> Boolean>()
+        private var busy = false
+
+        fun add(op: () -> Boolean) {
+            queue.addLast(op)
+            if (!busy) next()
+        }
+
+        fun done() {
+            busy = false
+            next()
+        }
+
+        private fun next() {
+            while (queue.isNotEmpty()) {
+                val started = runCatching { queue.removeFirst()() }.getOrDefault(false)
+                if (started) {
+                    busy = true
+                    return
+                }
+            }
+        }
     }
 
     private val callback = object : BluetoothGattCallback() {
@@ -143,34 +260,41 @@ class SensorConnections(
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-            val type = types[gatt.device.address] ?: return
-            val ch = gatt.getService(type.service)?.getCharacteristic(type.measurement)
-            if (status != BluetoothGatt.GATT_SUCCESS || ch == null) {
-                Log.w(TAG, "Dienst ${type.label} nicht gefunden bei ${gatt.device.address} (Status $status)")
+            if (status != BluetoothGatt.GATT_SUCCESS) {
+                Log.w(TAG, "Dienste nicht lesbar bei ${gatt.device.address} (Status $status)")
                 return
             }
-            gatt.setCharacteristicNotification(ch, true)
-            val cccd = ch.getDescriptor(BleUuids.CCCD) ?: return
-            val enable = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                gatt.writeDescriptor(cccd, enable)
-            } else {
-                @Suppress("DEPRECATION")
-                cccd.value = enable
-                @Suppress("DEPRECATION")
-                gatt.writeDescriptor(cccd)
-            }
+            main.post { setUp(gatt) }
         }
 
         override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
-            if (descriptor.uuid == BleUuids.CCCD && status == BluetoothGatt.GATT_SUCCESS) {
-                main.post { onReady(gatt.device.address) }
+            val address = gatt.device.address
+            val ch = descriptor.characteristic.uuid
+            main.post {
+                if (status == BluetoothGatt.GATT_SUCCESS && ch == types[address]?.measurement) onReady(address)
+                ops[address]?.done()
             }
         }
 
+        override fun onCharacteristicWrite(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            val address = gatt.device.address
+            main.post { ops[address]?.done() }
+        }
+
         // Ab Android 13 kommt diese Variante mit den Bytes als Parameter.
+        override fun onCharacteristicRead(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray, status: Int) {
+            onRead(gatt.device.address, ch.uuid, value.copyOf(), status)
+        }
+
+        @Deprecated("Nur für Android 12")
+        override fun onCharacteristicRead(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, status: Int) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+            @Suppress("DEPRECATION")
+            onRead(gatt.device.address, ch.uuid, ch.value?.copyOf() ?: ByteArray(0), status)
+        }
+
         override fun onCharacteristicChanged(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
-            handle(gatt.device.address, ch, value)
+            handle(gatt.device.address, ch.uuid, value.copyOf())
         }
 
         // Android 12: alte Variante. Ab 13 ignoriert, damit kein Wert doppelt ankommt.
@@ -178,26 +302,36 @@ class SensorConnections(
         override fun onCharacteristicChanged(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
             @Suppress("DEPRECATION")
-            ch.value?.let { handle(gatt.device.address, ch, it) }
+            ch.value?.let { handle(gatt.device.address, ch.uuid, it.copyOf()) }
         }
     }
 
-    /** Kommt auf einem Bluetooth-Thread an; ausgewertet wird auf dem Hauptthread. */
-    private fun handle(address: String, ch: BluetoothGattCharacteristic, value: ByteArray) {
-        val uuid = ch.uuid
-        val bytes = value.copyOf()
-        main.post {
-            if (!running) return@post
-            val now = System.currentTimeMillis()
+    private fun onRead(address: String, uuid: UUID, bytes: ByteArray, status: Int) = main.post {
+        if (running && status == BluetoothGatt.GATT_SUCCESS) {
             when (uuid) {
-                BleUuids.HEART_RATE_MEASUREMENT -> HeartRateParser.parse(bytes)?.let { listener.onHeartRate(it) }
-                BleUuids.CYCLING_POWER_MEASUREMENT -> CyclingPowerParser.parse(bytes)?.let { m ->
-                    listener.onPower(m, m.crank?.let { cadenceOf(address).update(it, now) })
-                }
-                BleUuids.CSC_MEASUREMENT -> CscParser.parse(bytes)?.crank?.let { crank ->
-                    listener.onCadence(cadenceOf(address).update(crank, now))
-                }
+                BleUuids.CYCLING_POWER_FEATURE ->
+                    if (PowerControl.supportsOffsetCompensation(bytes)) listener.onOffsetSupported(address)
+                BleUuids.BATTERY_LEVEL -> PowerControl.parseBattery(bytes)?.let { listener.onBattery(address, it) }
             }
+        }
+        ops[address]?.done()
+    }
+
+    /** Meldung eines Sensors; ausgewertet wird auf dem Hauptthread. */
+    private fun handle(address: String, uuid: UUID, bytes: ByteArray) = main.post {
+        if (!running) return@post
+        val now = System.currentTimeMillis()
+        when (uuid) {
+            BleUuids.HEART_RATE_MEASUREMENT -> HeartRateParser.parse(bytes)?.let { listener.onHeartRate(it) }
+            BleUuids.CYCLING_POWER_MEASUREMENT -> CyclingPowerParser.parse(bytes)?.let { m ->
+                listener.onPower(m, m.crank?.let { cadenceOf(address).update(it, now) })
+            }
+            BleUuids.CSC_MEASUREMENT -> CscParser.parse(bytes)?.crank?.let { crank ->
+                listener.onCadence(cadenceOf(address).update(crank, now))
+            }
+            BleUuids.CYCLING_POWER_CONTROL_POINT ->
+                PowerControl.parseOffsetResponse(bytes)?.let { listener.onOffsetResult(address, it) }
+            BleUuids.BATTERY_LEVEL -> PowerControl.parseBattery(bytes)?.let { listener.onBattery(address, it) }
         }
     }
 

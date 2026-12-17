@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.ailnard.bikecomputer.core.KnownSensor
+import io.github.ailnard.bikecomputer.recording.RecordingService
 
 private val BT_PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
 
@@ -51,6 +52,7 @@ fun SensorScreen(onBack: () -> Unit) {
     val scanner = remember { SensorScanner(context) }
     remember { SensorStore.load(context); true }
     val known by SensorStore.sensors.collectAsState()
+    val recording by RecordingService.status.collectAsState()
     val found by scanner.found.collectAsState()
     val scanning by scanner.scanning.collectAsState()
     var message by remember { mutableStateOf<String?>(null) }
@@ -81,7 +83,8 @@ fun SensorScreen(onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(s.name)
-                    Text("${s.type.label} · ${s.address}", style = MaterialTheme.typography.bodySmall)
+                    val battery = recording.batteries[s.address]?.let { " · Batterie $it %" } ?: ""
+                    Text("${s.type.label} · ${s.address}$battery", style = MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick = { renaming = s }) { Text("Umbenennen") }
                 TextButton(onClick = { SensorStore.remove(context, s.address) }) { Text("Entfernen") }
