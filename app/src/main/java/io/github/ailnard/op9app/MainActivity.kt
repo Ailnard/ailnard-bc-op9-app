@@ -1,5 +1,6 @@
 package io.github.ailnard.op9app
 
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
@@ -174,15 +175,38 @@ fun HomeScreen(
     ) {
         Text("Hallo OP9 Pro!", style = MaterialTheme.typography.headlineLarge)
         Spacer(Modifier.height(4.dp))
-        Text("Per OTA-Update installiert", style = MaterialTheme.typography.bodyMedium)
+        Text("Test-Update 1.0.5", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(8.dp))
         Text(
             "Version ${BuildConfig.VERSION_NAME}",
             style = MaterialTheme.typography.bodyMedium,
         )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Installiert über: ${installerName(LocalContext.current)}",
+            style = MaterialTheme.typography.bodySmall,
+        )
         Spacer(Modifier.height(32.dp))
         UpdateCard(state, onCheck, onInstall)
     }
+}
+
+/** Which app installed this one (the "installer of record"). */
+fun installerName(context: Context): String = try {
+    val pm = context.packageManager
+    val pkg = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        pm.getInstallSourceInfo(context.packageName).installingPackageName
+    } else {
+        @Suppress("DEPRECATION")
+        pm.getInstallerPackageName(context.packageName)
+    }
+    when (pkg) {
+        null -> "unbekannt"
+        context.packageName -> "diese App (OTA)"
+        else -> pkg
+    }
+} catch (e: Exception) {
+    "unbekannt"
 }
 
 @Composable
