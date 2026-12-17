@@ -43,7 +43,7 @@ pmtiles extract https://build.protomaps.com/20261217.pmtiles bayern-sued.pmtiles
 ## 4. Aufs Handy bringen und importieren
 
 1. Datei aufs Handy kopieren, z. B. per USB-Kabel in den Ordner `Download` oder über Google Drive.
-2. In der App: Menü → „Karte (Test)“ → „Karte importieren“ → Datei wählen.
+2. In der App: Menü → „Karte“ → „Karte importieren“ → Datei wählen.
 3. Die App kopiert die Datei in ihren eigenen Speicher (Fortschrittsbalken) und prüft sie: PMTiles Version 3, Vektorkacheln, vollständig. Danach kann die Kopie im Ordner `Download` gelöscht werden.
 
 - Ein neuer Import ersetzt die alte Karte. „Löschen“ entfernt die eigene Karte, dann erscheint wieder die Testkarte.

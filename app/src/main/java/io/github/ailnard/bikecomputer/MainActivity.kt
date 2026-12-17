@@ -44,6 +44,7 @@ import io.github.ailnard.bikecomputer.recording.ResumeTick
 import io.github.ailnard.bikecomputer.recording.RecordingService
 import io.github.ailnard.bikecomputer.sensors.SensorScreen
 import io.github.ailnard.bikecomputer.rides.RideListScreen
+import io.github.ailnard.bikecomputer.map.MapPage
 import io.github.ailnard.bikecomputer.map.MapScreen
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
@@ -106,7 +107,7 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Datenseiten zum Wischen (ANZ-1): links die Sparansicht (AKK-2), als letzte Seite das Menü.
+ * Datenseiten zum Wischen (ANZ-1): links die Sparansicht (AKK-2), vor dem Menü die Karte (KAR-2), als letzte Seite das Menü.
  * Läuft eine Fahrt, öffnet die App auf der ersten Datenseite, sonst auf dem Menü.
  * Während der Fahrt dunkeln die Datenseiten ab ([ScreenDimmer], AKK-3).
  */
@@ -117,8 +118,9 @@ fun MainPager(menu: @Composable () -> Unit) {
     val settings = DisplaySettingsStore.settings.collectAsState().value
     val pages = settings.pages
     var locked by rememberSaveable { mutableStateOf(false) }
-    // Seite 0 = Sparansicht (AKK-2), dann die Datenseiten, zuletzt das Menü.
-    val pageCount = pages.size + 2
+    // Seite 0 = Sparansicht (AKK-2), dann die Datenseiten, die Karte (KAR-2), zuletzt das Menü.
+    val pageCount = pages.size + 3
+    val mapPage = pageCount - 2
     val pagerState = rememberPagerState(
         initialPage = if (RecordingService.status.value.running) 1 else pageCount - 1,
         pageCount = { pageCount },
@@ -134,9 +136,10 @@ fun MainPager(menu: @Composable () -> Unit) {
             page == 0 -> CompositionLocalProvider(LocalPageColors provides PageColors.BLACK) {
                 DataPage(settings.saverFields, snapshot, 0, pageCount - 1, locked) { locked = it }
             }
-            page < pageCount - 1 -> CompositionLocalProvider(LocalPageColors provides pageColors) {
+            page < mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
                 DataPage(pages[page - 1], snapshot, page, pageCount - 1, locked) { locked = it }
             }
+            page == mapPage -> MapPage(light = settings.sunDesign, northUp = settings.mapNorthUp)
             else -> menu()
         }
     }
@@ -180,7 +183,7 @@ fun HomeScreen(onSensors: () -> Unit, onSettings: () -> Unit, onRides: () -> Uni
         RecordingPanel()
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = onRides) { Text("Fahrten") }
-        TextButton(onClick = onMap) { Text("Karte (Test)") }
+        TextButton(onClick = onMap) { Text("Karte") }
         TextButton(onClick = onSensors) { Text("Sensoren") }
         TextButton(onClick = onSettings) { Text("Datenseiten und Zonen") }
         Spacer(Modifier.height(16.dp))

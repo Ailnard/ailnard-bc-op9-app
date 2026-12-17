@@ -57,6 +57,10 @@ fun SettingsScreen(onBack: () -> Unit) {
             Text("Helles Sonnendesign", modifier = Modifier.weight(1f))
             Switch(checked = s.sunDesign, onCheckedChange = { on -> update { it.copy(sunDesign = on) } })
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Karte nach Norden (sonst in Fahrtrichtung)", modifier = Modifier.weight(1f))
+            Switch(checked = s.mapNorthUp, onCheckedChange = { on -> update { it.copy(mapNorthUp = on) } })
+        }
 
         Section("Leistung")
         NumberSetting("FTP in W", s.ftp, DisplaySettings.FTP_RANGE) { v -> update { it.copy(ftp = v) } }

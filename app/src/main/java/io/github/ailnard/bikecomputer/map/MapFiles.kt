@@ -18,7 +18,8 @@ import java.io.InputStream
  */
 object MapFiles {
     private const val TEST_MAP_ASSET = "karte/testkarte.pmtiles"
-    private const val STYLE_ASSET = "karte/stil_dunkel.json"
+    private const val STYLE_DARK = "karte/stil_dunkel.json"
+    private const val STYLE_LIGHT = "karte/stil_hell.json"
     private const val PLACEHOLDER = "pmtiles://file://KARTE"
     private const val IMPORT_PREFIX = "karte-"
 
@@ -106,8 +107,9 @@ object MapFiles {
         importedMaps(context).forEach { it.delete() }
     }
 
-    fun styleJson(context: Context, map: File): String {
-        val style = context.assets.open(STYLE_ASSET).bufferedReader().use { it.readText() }
+    /** Stil für [map], dunkel oder hell (Sonnendesign, KAR-2). */
+    fun styleJson(context: Context, map: File, light: Boolean): String {
+        val style = context.assets.open(if (light) STYLE_LIGHT else STYLE_DARK).bufferedReader().use { it.readText() }
         check(PLACEHOLDER in style) { "Platzhalter fehlt im Kartenstil" }
         return style.replace(PLACEHOLDER, "pmtiles://file://" + map.absolutePath)
     }

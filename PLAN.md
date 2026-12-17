@@ -7,7 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP03 bis AP07 sind auf `main`. Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05), Export und Akku (AP06/AP07, siehe unten).
+- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP08 (Karte) ist fertig auf dem Zweig `claude/happy-hypatia-un392c`, noch nicht auf `main`: Simon entscheidet, ob es vor M1 auf `main` darf. AP03 bis AP07 sind auf `main`. Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05), Export und Akku (AP06/AP07, siehe unten), Karte (AP08, siehe unten).
+- **Test AP08 für Simon:**
+  1. Flugmodus an. Menü → „Karte“: Testkarte Florenz mit Straßen, Gebäuden, Wasser und deutschen Namen. Verschieben und Zoomen gehen.
+  2. Regionsauszug nach `docs/karten.md` am PC erstellen, aufs Handy kopieren, „Karte importieren“. Danach zeigt die Karte die Region; Größe und Zoomstufen stehen unten links.
+  3. Simulator-Fahrt starten, zur Seite vor dem Menü wischen: Pfeil im unteren Drittel, Karte dreht in Fahrtrichtung (Simulator fährt bei München, also nur mit eigener Karte sichtbar). In „Datenseiten und Zonen“ „Karte nach Norden“ einschalten: Norden bleibt oben. Sonnendesign: helle Karte.
+  4. Wischen über der Karte wechselt die Seite. Lässt sich die Karte auf der Wischseite nicht zoomen, ist das Absicht (Zoom fest 15).
+  5. Akku: eine Messfahrt nur auf der Kartenseite (AKK-6, Ziel ≤ 18 %/h), Wert in „Fahrten“.
 - **Test AP06/AP07 für Simon:**
   1. Simulator-Fahrt einige Minuten, beenden. Menü → „Fahrten“: Eintrag mit Datum, km, Fahrzeit, Ø W. „Teilen (FIT)“ → Datei z. B. in Google Drive ablegen und auf strava.com/upload/select hochladen. Löschen fragt nach.
   2. Während der Fahrt: Display bleibt an und wird nach 8 s dunkel; Berühren, Runde oder Pause machen es hell. Ganz links die Sparansicht (schwarz, 3 Felder). Ist die Dunkelstufe (`DIM_BRIGHTNESS` = 0,01) draußen zu dunkel oder zu hell?
@@ -15,6 +21,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
   4. Dauerlauf: Simulator-Fahrt mit Display aus bzw. dunkel 3 h laufen lassen, Akkustand vorher notieren. Danach in „Fahrten“ den Wert „Akku %/h“ ablesen (Ziel Sparansicht ≤ 8 %/h, AKK-6).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
+- **Merkposten Karte (AP08):**
+  - MapLibre 13.8.0 fest offline (`MapLibre.setConnected(false)`), Netzrechte aus dem Manifest entfernt, Play-Variante ohne INTERNET. Nur im Simulator nicht prüfbar (kein Emulator in der Cloud-Sitzung): Stil, Daten, Schriften und Symbole wurden mit MapLibre Native am PC gezeichnet und angesehen, nicht auf dem Handy.
+  - Stil aus `@protomaps/basemaps` 5.7.2 (Kachelschema v4). Die Testkarte (Florenz, ursprünglich Schema v3) ist mit `tools/karte/testkarte_v4.mjs` auf v4 umgeschrieben. Schriften nur Zeichenbereiche 0–511 und 8192–8447; seltene Zeichen fehlen dann in Namen.
+  - Karten liegen in `files/maps/`; ein Import heißt `karte-<Zeit>.pmtiles`, die Testkarte wird aus den Assets kopiert. Vor dem Import 500 MB Reserve.
+  - Position kommt aus `RecordingService.status.last` (1 Hz), Richtung aus `core/HeadingTracker` (erst nach 10 m Bewegung). Der Pfeil wird zwischen den Punkten mit höchstens 10 Bildern/s animiert (`MAX_ANIMATION_FPS`, Akku).
+  - Auf der Wischseite hat die Karte keine Gesten (Überlagerung in `MapPage`), Zoom fest 15. Die Kartenseite dunkelt wie die Datenseiten ab.
+  - APK: native MapLibre-Bibliotheken nur arm64-v8a und x86_64; Debug-APK jetzt 54 MB.
 - **Merkposten Export und Akku (AP06, AP07):**
   - FIT-Datei mit eigenem Schreiber (`core/FitExport`), das Garmin-SDK nur in den Tests (Lizenz, `docs/entscheidungen.md`). Von Simon so entschieden, Lastenheft Kapitel 5 angepasst.
   - Je Fahrt in `files/rides/`: `<Start>.log`, `.fit`, `.summary`. FIT und Kurzfassung entstehen beim Beenden im Hintergrund, fehlende baut die Liste nach. Ältere Fahrten ohne FIT bekommen so beim Teilen eine.
@@ -103,14 +116,14 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stufe 2: Karte (M2)
 
-### [~] AP08 Offline-Karte (M)
+### [T] AP08 Offline-Karte (M)
 1. [T] Kleine PMTiles-Testdatei im Flugmodus anzeigen, mit lokalen Schriften, geteilt in:
-   - 1a. [T] MapLibre einbinden, Kartenseite zeigt eine kleine PMTiles-Testdatei ohne Netz, noch ohne Beschriftung (`map/MapScreen.kt`, `map/MapFiles.kt`, Menü „Karte (Test)“; Testkarte Florenz 1,7 MB in `assets/karte`, Skripte in `tools/karte`)
+   - 1a. [T] MapLibre einbinden, Kartenseite zeigt eine kleine PMTiles-Testdatei ohne Netz, noch ohne Beschriftung (`map/MapScreen.kt`, `map/MapFiles.kt`, Menü „Karte“; Testkarte Florenz 1,7 MB in `assets/karte`, Skripte in `tools/karte`)
    - 1b. [T] Lokale Schriften und Beschriftungen (Noto Sans und Symbole aus `protomaps/basemaps-assets` unter `assets/karte`, deutsche Namen, Lizenzen in `assets/karte/LIZENZEN.txt`)
 2. [T] Anleitung für den Regionsauszug in `docs/karten.md`, Import in die App (Knopf „Karte importieren“ auf der Kartenseite; Prüfung mit `core/PmTilesHeader`; Kopie nach `files/maps/karte-<Zeit>.pmtiles`)
-3. [ ] Position, Ausrichtung, dunkles und helles Design, OSM-Hinweis, geteilt in:
+3. [T] Position, Ausrichtung, dunkles und helles Design, OSM-Hinweis, geteilt in:
    - 3a. [x] `core`: Fahrtrichtung aus aufeinanderfolgenden Positionen, Einstellung „Karte nach Norden“ im Speicherformat (`core/HeadingTracker`, neue Richtung erst nach 10 m; `DisplaySettings.mapNorthUp`)
-   - 3b. [ ] Kartenseite beim Wischen vor dem Menü: Position im unteren Drittel, Norden oder Fahrtrichtung, helles Design mit dem Sonnendesign, OSM-Hinweis
+   - 3b. [T] Kartenseite beim Wischen vor dem Menü: Position im unteren Drittel, Norden oder Fahrtrichtung, helles Design mit dem Sonnendesign, OSM-Hinweis (`map/MapPage.kt`, `map/OfflineMap.kt`; Schalter „Karte nach Norden“ in „Datenseiten und Zonen“)
 
 **Deckt ab:** KAR-1, KAR-2, AKK-4
 
@@ -169,4 +182,5 @@ Nur sammeln, nicht bauen:
 - Nach einem Absturz startet die Aufzeichnung erst, wenn Simon die App öffnet (`START_NOT_STICKY`, weil Android 14+ Standortdienste nur aus der sichtbaren App erlaubt). Prüfen, ob ein automatischer Neustart ohne Bedienung möglich ist.
 - Handytemperatur mit dem Akkustand protokollieren (Risiko „Handy drosselt bei Hitze“, Kapitel 7). Steht im selben Android-Signal.
 - Android Lint meldet drei Fehler in älterem Code: `WrongConstant` in `SensorConnections.kt` (Rückgabe von `writeCharacteristic` mit falscher Konstante verglichen, Wert ist gleich) und `StateFlowValueCalledInComposition` in `MainActivity.kt`. Lint läuft bisher nicht im Build.
+- Zoom auf der Kartenseite während der Fahrt (z. B. zwei große Knöpfe oder Doppeltippen), ohne das Wischen zu stören.
 - Schreiben und `fsync` laufen auf dem Hauptthread. Falls die Oberfläche ruckelt, auf einen eigenen Thread verlegen.

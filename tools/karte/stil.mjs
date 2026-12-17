@@ -13,7 +13,7 @@ const renameFonts = e => Array.isArray(e) ? e.map(renameFonts)
   : (e && typeof e === "object") ? Object.fromEntries(Object.entries(e).map(([k, v]) => [k, renameFonts(v)]))
   : (typeof e === "string" && e.startsWith("Noto Sans")) ? fontId(e) : e;
 
-for (const [flavor, name] of [["dark", "stil_dunkel"]]) {
+for (const [flavor, name] of [["dark", "stil_dunkel"], ["light", "stil_hell"]]) {
   const ls = layers("karte", namedFlavor(flavor), { lang: "de" })
     .map(l => l.layout ? { ...l, layout: renameFonts(l.layout) } : l);
   const style = {
