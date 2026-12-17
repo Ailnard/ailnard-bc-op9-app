@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP03, Schritt 1a (Schritt 2 vorgezogen, weil reiner `core`-Code)
+- **Nächster Schritt:** AP03, Schritt 1b (Schritt 2 vorgezogen, weil reiner `core`-Code)
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Aufzeichnung (AP02):**
@@ -41,7 +41,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ### [~] AP03 Bluetooth-Grundlage und Puls (M)
 1. [ ] Suche, Kopplung, gespeicherte Sensoren, geteilt in:
-   - 1a. [ ] Suche, Speichern, Benennen, Entfernen (Oberfläche und Speicher)
+   - 1a. [T] Suche, Speichern, Benennen, Entfernen (`sensors/SensorScreen`, `SensorStore` in SharedPreferences, `SensorScanner` filtert nach Dienst 0x180D)
    - 1b. [ ] Verbinden, Puls-Benachrichtigungen, Puls in den Datenpunkt
 2. [x] Puls auswerten, mit Tests aus Beispielbytes (`core/HeartRateParser`)
 3. [ ] Automatische Wiederverbindung, „--“ nach 3 Sekunden

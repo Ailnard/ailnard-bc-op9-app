@@ -24,6 +24,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.ailnard.bikecomputer.recording.RecordingPanel
+import io.github.ailnard.bikecomputer.sensors.SensorScreen
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 
 class MainActivity : ComponentActivity() {
 
@@ -36,7 +42,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             AppTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
-                    HomeScreen { ota.Content() }
+                    var showSensors by rememberSaveable { mutableStateOf(false) }
+                    if (showSensors) {
+                        SensorScreen(onBack = { showSensors = false })
+                    } else {
+                        HomeScreen(onSensors = { showSensors = true }) { ota.Content() }
+                    }
                 }
             }
         }
@@ -66,7 +77,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun HomeScreen(updateSection: @Composable () -> Unit) {
+fun HomeScreen(onSensors: () -> Unit, updateSection: @Composable () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -85,7 +96,9 @@ fun HomeScreen(updateSection: @Composable () -> Unit) {
         )
         Spacer(Modifier.height(32.dp))
         RecordingPanel()
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(16.dp))
+        TextButton(onClick = onSensors) { Text("Sensoren") }
+        Spacer(Modifier.height(16.dp))
         updateSection()
     }
 }

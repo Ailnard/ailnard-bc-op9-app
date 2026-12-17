@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <!-- Dauerhafte Benachrichtigung „Aufzeichnung läuft“ (Android 13+). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Bluetooth-Sensoren (SEN-1). Die Suche dient nicht der Ortung. -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
     <!-- Hält die CPU wach, solange aufgezeichnet wird (auch bei dunklem Display). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
