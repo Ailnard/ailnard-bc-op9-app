@@ -77,7 +77,12 @@ fun RecordingPanel() {
         status.stats?.let { RideValues(it, status.simulated) }
         if (status.running) {
             // Puls nur aus dem letzten Datenpunkt: fehlt er, steht „--“ (SEN-3).
-            Text("Puls: ${status.last?.heartRate ?: "--"} /min", style = MaterialTheme.typography.titleMedium)
+            val link = when (status.heartRateConnected) {
+                true -> ""
+                false -> " (Gurt getrennt)"
+                null -> " (kein Gurt gekoppelt)"
+            }
+            Text("Puls: ${status.last?.heartRate ?: "--"} /min$link", style = MaterialTheme.typography.titleMedium)
         }
         Spacer(Modifier.height(16.dp))
         when {

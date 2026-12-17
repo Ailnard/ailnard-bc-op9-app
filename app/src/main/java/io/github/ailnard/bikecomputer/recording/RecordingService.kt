@@ -45,6 +45,8 @@ data class RecordingStatus(
     val last: Sample? = null,
     /** Fahrtwerte, aktualisiert mit jedem Datenpunkt und jedem Bedienereignis. */
     val stats: RideStats? = null,
+    /** Pulsgurt verbunden? `null`, wenn keiner gekoppelt ist. */
+    val heartRateConnected: Boolean? = null,
 )
 
 /**
@@ -107,6 +109,7 @@ class RecordingService : Service() {
     /** Letzter Puls vom Gurt; verfällt nach 3 s (SEN-3). */
     private val heartRate = FreshValue<Int>()
     private var sensors: SensorConnections? = null
+    private var sensorJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -200,11 +203,19 @@ class RecordingService : Service() {
 
     private fun startSensors() {
         SensorStore.load(this)
-        sensors = SensorConnections(this) { m -> heartRate.set(m.bpm, System.currentTimeMillis()) }
-            .also { it.start(SensorStore.sensors.value) }
+        val known = SensorStore.sensors.value
+        val conn = SensorConnections(this) { m -> heartRate.set(m.bpm, System.currentTimeMillis()) }
+        sensors = conn
+        if (known.isEmpty()) return
+        sensorJob = scope.launch {
+            conn.connected.collect { set -> _status.value = _status.value.copy(heartRateConnected = set.isNotEmpty()) }
+        }
+        conn.start(known)
     }
 
     private fun stopSources() {
+        sensorJob?.cancel()
+        sensorJob = null
         sensors?.stop()
         sensors = null
         heartRate.clear()

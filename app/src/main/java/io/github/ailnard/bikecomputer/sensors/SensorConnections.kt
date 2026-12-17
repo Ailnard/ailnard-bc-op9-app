@@ -19,6 +19,7 @@ import io.github.ailnard.bikecomputer.core.BleUuids
 import io.github.ailnard.bikecomputer.core.HeartRateMeasurement
 import io.github.ailnard.bikecomputer.core.HeartRateParser
 import io.github.ailnard.bikecomputer.core.KnownSensor
+import io.github.ailnard.bikecomputer.core.ReconnectBackoff
 import io.github.ailnard.bikecomputer.core.SensorType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,8 +28,12 @@ import kotlinx.coroutines.flow.StateFlow
  * Verbindungen zu den gekoppelten Sensoren während der Aufzeichnung.
  *
  * Schaltet beim Pulsgurt die Benachrichtigungen für 0x2A37 ein und meldet jede
- * Messung über [onHeartRate] auf dem Hauptthread. Automatische Wiederverbindung
- * nach Aussetzern folgt in AP03.3.
+ * Messung über [onHeartRate] auf dem Hauptthread.
+ *
+ * Wiederverbindung (SEN-2): Bricht eine Verbindung ab, wird sie geschlossen und mit
+ * `autoConnect = true` neu aufgebaut. Android wartet dann selbst, bis der Sensor
+ * wieder erreichbar ist. Scheitert auch das sofort (z. B. Bluetooth aus), folgt der
+ * nächste Versuch nach [ReconnectBackoff]. Alle Zustände ändern sich nur auf dem Hauptthread.
  */
 @SuppressLint("MissingPermission") // start() prüft BLUETOOTH_CONNECT.
 class SensorConnections(
@@ -41,6 +46,8 @@ class SensorConnections(
 
     private val main = Handler(Looper.getMainLooper())
     private val gatts = mutableMapOf<String, BluetoothGatt>()
+    private val backoffs = mutableMapOf<String, ReconnectBackoff>()
+    private var running = false
 
     /** Adressen der Sensoren, die gerade Daten liefern können. */
     private val _connected = MutableStateFlow<Set<String>>(emptySet())
@@ -51,26 +58,53 @@ class SensorConnections(
             Log.w(TAG, "Keine Bluetooth-Berechtigung, Sensoren werden nicht verbunden")
             return
         }
-        val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter ?: return
-        for (s in sensors.filter { it.type == SensorType.HEART_RATE }) {
-            if (s.address in gatts) continue
-            try {
-                val device = adapter.getRemoteDevice(s.address)
-                gatts[s.address] = device.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
-            } catch (e: Exception) {
-                Log.e(TAG, "Verbindung zu ${s.address} nicht möglich", e)
-            }
-        }
+        running = true
+        // Erster Versuch direkt (schnell, wenn der Sensor schon wach ist), danach automatisch.
+        for (s in sensors.filter { it.type == SensorType.HEART_RATE }) connect(s.address, autoConnect = false)
     }
 
     fun stop() {
+        running = false
+        main.removeCallbacksAndMessages(null)
         gatts.values.forEach { runCatching { it.disconnect(); it.close() } }
         gatts.clear()
+        backoffs.clear()
         _connected.value = emptySet()
     }
 
-    private fun setConnected(address: String, on: Boolean) = main.post {
-        _connected.value = if (on) _connected.value + address else _connected.value - address
+    private fun connect(address: String, autoConnect: Boolean) {
+        if (!running || address in gatts) return
+        val gatt = try {
+            val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+            adapter?.getRemoteDevice(address)?.connectGatt(context, autoConnect, callback, BluetoothDevice.TRANSPORT_LE)
+        } catch (e: Exception) {
+            Log.e(TAG, "Verbindung zu $address nicht möglich", e)
+            null
+        }
+        if (gatt != null) gatts[address] = gatt else scheduleReconnect(address)
+    }
+
+    private fun scheduleReconnect(address: String) {
+        if (!running) return
+        val delay = backoffs.getOrPut(address) { ReconnectBackoff() }.nextDelayMs()
+        Log.i(TAG, "Neuer Verbindungsversuch zu $address in $delay ms")
+        main.postDelayed({ connect(address, autoConnect = true) }, delay)
+    }
+
+    /** Verbindung weg: alte schließen, neu verbinden. Läuft auf dem Hauptthread. */
+    private fun onDisconnected(gatt: BluetoothGatt) {
+        val address = gatt.device.address
+        _connected.value = _connected.value - address
+        if (gatts[address] !== gatt) return // schon ersetzt oder gestoppt
+        gatts.remove(address)
+        runCatching { gatt.close() }
+        scheduleReconnect(address)
+    }
+
+    private fun onReady(address: String) {
+        if (!running) return
+        backoffs[address]?.onConnected()
+        _connected.value = _connected.value + address
     }
 
     private val callback = object : BluetoothGattCallback() {
@@ -79,7 +113,8 @@ class SensorConnections(
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 gatt.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-                setConnected(address, false)
+                Log.i(TAG, "Getrennt von $address (Status $status)")
+                main.post { onDisconnected(gatt) }
             }
         }
 
@@ -104,7 +139,7 @@ class SensorConnections(
 
         override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
             if (descriptor.uuid == BleUuids.CCCD && status == BluetoothGatt.GATT_SUCCESS) {
-                setConnected(gatt.device.address, true)
+                main.post { onReady(gatt.device.address) }
             }
         }
 
