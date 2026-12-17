@@ -240,4 +240,28 @@ class RideComputerTest {
         assertNull(s.speedKmh)
         assertNull(s.power3s)
     }
+
+    @Test
+    fun replayThenContinueMatchesFullComputation() {
+        val ride = Simulator.generate()
+        val cut = ride.samples.size / 2
+        val cutMs = ride.samples[cut].timeMs
+        val first = Ride(ride.samples.take(cut), ride.events.filter { it.timeMs < cutMs })
+        val c = RideComputer.replay(first)
+        // Rest live nachreichen, in derselben Reihenfolge wie compute (Ereignis vor Datenpunkt, Stop danach)
+        val rest = (ride.events.filter { it.timeMs >= cutMs }.map { it.timeMs to it } +
+            ride.samples.drop(cut).map { it.timeMs to it })
+            .sortedWith(compareBy({ it.first }, { item ->
+                when (item.second) { is RideEvent.Stop -> 2; is RideEvent -> 0; else -> 1 }
+            }))
+        for ((_, item) in rest) when (item) {
+            is RideEvent -> c.onEvent(item)
+            is Sample -> c.onSample(item)
+        }
+        val expected = RideComputer.compute(ride)
+        val actual = c.stats(ride.endMs!!)
+        assertEquals(expected.distanceM, actual.distanceM, 1e-6)
+        assertEquals(expected.movingMs, actual.movingMs)
+        assertEquals(expected.laps.size, actual.laps.size)
+    }
 }

@@ -7,13 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP02, Schritt 3
-- **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5)
+- **Nächster Schritt:** AP03 (erst nach Simons Test von AP02)
+- **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 auf dem Handy testen: Simulator-Fahrt, „Beenden erzwingen“, App öffnen, Fortsetzen; Pause, Runde, langes Drücken auf Beenden. Erster Eindruck von Simon: normale Aufzeichnung funktioniert.
 - **Bekannte Fehler:** keine
-- **Merkposten für AP02:**
+- **Merkposten Aufzeichnung (AP02):**
   - Bedienereignisse (Pause, Runde …) mit ihrer echten Zeit protokollieren. Sie liegen zwischen zwei Datenpunkten. Liegt ein Ereignis auf derselben ms wie ein Datenpunkt, verarbeitet `RideComputer.compute` das Ereignis zuerst (nur Stop danach).
   - Der Simulator (`Simulator.generate()`) ist die Datenquelle für den Emulator. Er erzeugt ca. 47 min Beispielfahrt mit Aussetzern.
-  - `RecordingService` liefert Datenpunkte nur an `RecordingService.status`, und schreibt sie über `RideLogFile` nach `files/rides/current.log` (Format: `core/RideLog`). Beim Beenden wird daraus `rides/<Startzeit>.log`. Bisher schreibt er nur Start und Stop; Pause und Runde fügt Schritt 3 über `RideLogFile.append(event)` hinzu. Das Test-Bedienfeld `RecordingPanel` ersetzt Schritt 3.
+  - `RecordingService` meldet Datenpunkte an `RecordingService.status` und schreibt sie über `RideLogFile` nach `files/rides/current.log` (Format: `core/RideLog`). Beim Beenden wird daraus `rides/<Startzeit>.log`. Bedienereignisse kommen als Intent-Aktionen (`RecordingService.pause/resume/lap/stop`) und tragen die Systemzeit. GPS-Datenpunkte tragen ebenfalls die Systemzeit beim Empfang (eine Uhr für alles). Live-Werte rechnet ein `RideComputer` im Dienst; nach Fortsetzen über `RideComputer.replay`. Bedienung in `RecordingPanel`, bis AP05 die Datenseiten bringt.
   - Die Strecke vom Start bis zum ersten GPS-Fix fehlt, die Fahrzeit zählt aber ab Start. Bei 2 h Fahrt liegt der Fehler unter 0,02 %.
 
 ## Stufe 1: Grundfunktion (M1)
@@ -32,10 +32,10 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** REC-2, REC-5, REC-6 · **Fertig, wenn:** Tests decken Pause, fehlende Werte und Aussetzer ab.
 
-### [~] AP02 GPS und sichere Aufzeichnung (M)
+### [T] AP02 GPS und sichere Aufzeichnung (M)
 1. [T] Berechtigungen und Vordergrunddienst (Test auf dem Handy offen)
 2. [T] Anhängendes Protokoll, Wiederherstellung nach Abbruch (Test auf dem Handy offen)
-3. [ ] Start, Pause, Runde, Beenden mit einfacher Oberfläche
+3. [T] Start, Pause, Runde, Beenden mit einfacher Oberfläche
 
 **Deckt ab:** REC-1, REC-3, REC-4 · **Fertig, wenn:** nach erzwungenem Beenden während der Simulation fehlen höchstens 5 Sekunden.
 

@@ -18,8 +18,10 @@ import android.os.PowerManager
 import android.util.Log
 import io.github.ailnard.bikecomputer.MainActivity
 import io.github.ailnard.bikecomputer.R
+import io.github.ailnard.bikecomputer.core.RideComputer
 import io.github.ailnard.bikecomputer.core.RideEvent
 import io.github.ailnard.bikecomputer.core.RideLog
+import io.github.ailnard.bikecomputer.core.RideStats
 import io.github.ailnard.bikecomputer.core.Sample
 import io.github.ailnard.bikecomputer.core.Simulator
 import kotlinx.coroutines.CoroutineScope
@@ -38,6 +40,8 @@ data class RecordingStatus(
     val simulated: Boolean = false,
     val sampleCount: Int = 0,
     val last: Sample? = null,
+    /** Fahrtwerte, aktualisiert mit jedem Datenpunkt und jedem Bedienereignis. */
+    val stats: RideStats? = null,
 )
 
 /**
@@ -58,6 +62,9 @@ class RecordingService : Service() {
         private const val NOTIFICATION_ID = 1
         private const val ACTION_START = "start"
         private const val ACTION_STOP = "stop"
+        private const val ACTION_PAUSE = "pause"
+        private const val ACTION_RESUME = "resume_ride"
+        private const val ACTION_LAP = "lap"
         private const val EXTRA_SIMULATED = "simulated"
         private const val EXTRA_RESUME = "resume"
 
@@ -73,8 +80,14 @@ class RecordingService : Service() {
             context.startForegroundService(intent)
         }
 
-        fun stop(context: Context) {
-            context.startService(Intent(context, RecordingService::class.java).setAction(ACTION_STOP))
+        fun stop(context: Context) = send(context, ACTION_STOP)
+        fun pause(context: Context) = send(context, ACTION_PAUSE)
+        fun resume(context: Context) = send(context, ACTION_RESUME)
+        fun lap(context: Context) = send(context, ACTION_LAP)
+
+        private fun send(context: Context, action: String) {
+            if (!_status.value.running) return
+            context.startService(Intent(context, RecordingService::class.java).setAction(action))
         }
     }
 
@@ -82,6 +95,7 @@ class RecordingService : Service() {
     private var simulatorJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var log: RideLogFile? = null
+    private var computer = RideComputer()
     private val locationListener = LocationListener { onSample(it.toSample()) }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -92,6 +106,10 @@ class RecordingService : Service() {
                 begin(intent.getBooleanExtra(EXTRA_SIMULATED, false), intent.getBooleanExtra(EXTRA_RESUME, false))
             }
             ACTION_STOP -> end()
+            // Bedienereignisse mit ihrer echten Zeit, nicht der des nächsten Datenpunkts.
+            ACTION_PAUSE -> onUserEvent(RideEvent.Pause(System.currentTimeMillis()))
+            ACTION_RESUME -> onUserEvent(RideEvent.Resume(System.currentTimeMillis()))
+            ACTION_LAP -> onUserEvent(RideEvent.Lap(System.currentTimeMillis()))
         }
         // Nach einem Abbruch startet Android den Dienst nicht von selbst neu: Ein
         // Standort-Vordergrunddienst darf nur aus der sichtbaren App starten. Die App
@@ -114,7 +132,9 @@ class RecordingService : Service() {
             return
         }
         acquireWakeLock()
-        _status.value = RecordingStatus(running = true, simulated = simulated)
+        _status.value = RecordingStatus(
+            running = true, simulated = simulated, stats = computer.stats(System.currentTimeMillis()),
+        )
         if (simulated) startSimulator() else startGps()
     }
 
@@ -125,8 +145,9 @@ class RecordingService : Service() {
         // Eine neue Fahrt darf keine abgebrochene überschreiben: diese erst abschließen.
         if (previous == null && file.hasUnfinished()) file.finishUnfinished()
         file.open()
-        if (previous != null) RideLog.resumeEvents(previous, now).forEach(file::append)
-        else file.append(RideEvent.Start(now))
+        computer = if (previous != null) RideComputer.replay(previous) else RideComputer()
+        val events = if (previous != null) RideLog.resumeEvents(previous, now) else listOf(RideEvent.Start(now))
+        events.forEach { file.append(it); computer.onEvent(it) }
         log = file
         true
     } catch (e: Exception) {
@@ -134,11 +155,24 @@ class RecordingService : Service() {
         false
     }
 
+    private fun onUserEvent(event: RideEvent) {
+        if (log == null) return
+        try {
+            log?.append(event)
+        } catch (e: Exception) {
+            Log.e(TAG, "Ereignis nicht gespeichert", e)
+        }
+        computer.onEvent(event)
+        _status.value = _status.value.copy(stats = computer.stats(event.timeMs))
+    }
+
     private fun end() {
         stopSources()
-        log?.let { runCatching { it.finish(RideEvent.Stop(System.currentTimeMillis())) } }
+        val stop = RideEvent.Stop(System.currentTimeMillis())
+        log?.let { runCatching { it.finish(stop) } }
         log = null
-        _status.value = _status.value.copy(running = false)
+        computer.onEvent(stop)
+        _status.value = _status.value.copy(running = false, stats = computer.stats(stop.timeMs))
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -167,8 +201,9 @@ class RecordingService : Service() {
         } catch (e: Exception) {
             Log.e(TAG, "Datenpunkt nicht gespeichert", e)
         }
+        computer.onSample(sample)
         val s = _status.value
-        _status.value = s.copy(sampleCount = s.sampleCount + 1, last = sample)
+        _status.value = s.copy(sampleCount = s.sampleCount + 1, last = sample, stats = computer.stats(sample.timeMs))
     }
 
     @SuppressLint("MissingPermission") // Die Activity startet den Dienst erst nach erteilter Berechtigung.
@@ -226,9 +261,13 @@ class RecordingService : Service() {
     }
 }
 
-/** Android-Standort in einen Datenpunkt. Was das GPS nicht liefert, bleibt `null`. */
+/**
+ * Android-Standort in einen Datenpunkt. Was das GPS nicht liefert, bleibt `null`.
+ * Zeit ist die Systemzeit beim Empfang, dieselbe Uhr wie für Bedienereignisse.
+ * Mit der GPS-Uhr könnten Datenpunkte bei Abweichung vor einem Ereignis landen und verworfen werden.
+ */
 private fun Location.toSample() = Sample(
-    timeMs = time,
+    timeMs = System.currentTimeMillis(),
     lat = latitude,
     lon = longitude,
     gpsAccuracyM = if (hasAccuracy()) accuracy.toDouble() else null,

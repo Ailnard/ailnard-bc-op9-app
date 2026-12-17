@@ -317,7 +317,14 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
 
     companion object {
         /** Berechnet eine gespeicherte Fahrt komplett. */
-        fun compute(ride: Ride, config: RideConfig = RideConfig()): RideStats {
+        fun compute(ride: Ride, config: RideConfig = RideConfig()): RideStats =
+            replay(ride, config).stats(ride.endMs ?: ride.samples.lastOrNull()?.timeMs ?: 0)
+
+        /**
+         * Spielt eine gespeicherte Fahrt ein und gibt den Rechner im erreichten Zustand
+         * zurück, z. B. um eine abgebrochene Fahrt live weiterzurechnen.
+         */
+        fun replay(ride: Ride, config: RideConfig = RideConfig()): RideComputer {
             val c = RideComputer(config)
             val items = (ride.events.map { it.timeMs to it } + ride.samples.map { it.timeMs to it })
                 // Bei gleicher Zeit: Ereignisse vor dem Datenpunkt, nur Stop danach.
@@ -328,7 +335,7 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
                 is RideEvent -> c.onEvent(item)
                 is Sample -> c.onSample(item)
             }
-            return c.stats(ride.endMs ?: ride.samples.lastOrNull()?.timeMs ?: 0)
+            return c
         }
 
         /** Großkreisentfernung (Haversine) in m. */
