@@ -72,10 +72,31 @@ fun SettingsScreen(onBack: () -> Unit) {
             update { it.copy(heartRateBounds = b) }
         }
 
+        Section("Sparansicht und Abdunkeln")
+        NumberSetting(
+            "Abdunkeln nach s (0 = nie)", s.dimAfterS, DisplaySettings.DIM_RANGE,
+            hint = "Hell bei Berührung, Runde oder Pause. Vorgabe: 8",
+        ) { v -> if (v != null) update { it.copy(dimAfterS = v) } }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Sparansicht (erste Seite)", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            val saver = s.saverFields
+            if (saver.size > DisplaySettings.SAVER_FIELD_COUNT.first) {
+                TextButton(onClick = { update { it.copy(saverFields = saver.dropLast(1)) } }) { Text("Feld −") }
+            }
+            if (saver.size < DisplaySettings.SAVER_FIELD_COUNT.last) {
+                TextButton(onClick = { update { it.copy(saverFields = saver + DataField.SPEED) } }) { Text("Feld +") }
+            }
+        }
+        s.saverFields.forEachIndexed { f, field ->
+            FieldPicker(f + 1, field) { chosen ->
+                update { it.copy(saverFields = it.saverFields.mapIndexed { i, old -> if (i == f) chosen else old }) }
+            }
+        }
+
         Section("Seiten")
         s.pages.forEachIndexed { p, fields ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Seite ${p + 1}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text("Seite ${p + 2}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 if (fields.size > 1) TextButton(onClick = { update { it.setPage(p, fields.dropLast(1)) } }) { Text("Feld −") }
                 if (fields.size < DisplaySettings.MAX_FIELDS) {
                     TextButton(onClick = { update { it.setPage(p, fields + DataField.SPEED) } }) { Text("Feld +") }
@@ -120,7 +141,13 @@ private fun Section(title: String) {
 
 /** Zahl mit erlaubtem Bereich; leer = nicht gesetzt. Ungültiges wird angezeigt, aber nicht gespeichert. */
 @Composable
-private fun NumberSetting(label: String, value: Int?, range: IntRange, onValid: (Int?) -> Unit) {
+private fun NumberSetting(
+    label: String,
+    value: Int?,
+    range: IntRange,
+    hint: String = "Leer lassen: keine Zonen",
+    onValid: (Int?) -> Unit,
+) {
     var text by remember { mutableStateOf(value?.toString() ?: "") }
     val parsed = text.trim().toIntOrNull()
     val error = text.isNotBlank() && (parsed == null || parsed !in range)
@@ -133,7 +160,7 @@ private fun NumberSetting(label: String, value: Int?, range: IntRange, onValid: 
         },
         label = { Text(label) },
         isError = error,
-        supportingText = { Text(if (error) "Erlaubt: ${range.first} bis ${range.last}" else "Leer lassen: keine Zonen") },
+        supportingText = { Text(if (error) "Erlaubt: ${range.first} bis ${range.last}" else hint) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth(),

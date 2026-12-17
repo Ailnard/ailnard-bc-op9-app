@@ -3,6 +3,9 @@ package io.github.ailnard.bikecomputer
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
+import io.github.ailnard.bikecomputer.pages.ScreenDimmer
+import io.github.ailnard.bikecomputer.pages.ScreenWake
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -78,6 +81,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Jede Berührung hellt das Display auf (AKK-3). */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) ScreenWake.wake()
+        return super.dispatchTouchEvent(ev)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         ota.onNewIntent(intent)
@@ -90,8 +99,9 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Datenseiten zum Wischen (ANZ-1), als letzte Seite das Menü mit Start und Sensoren.
+ * Datenseiten zum Wischen (ANZ-1): links die Sparansicht (AKK-2), als letzte Seite das Menü.
  * Läuft eine Fahrt, öffnet die App auf der ersten Datenseite, sonst auf dem Menü.
+ * Während der Fahrt dunkeln die Datenseiten ab ([ScreenDimmer], AKK-3).
  */
 @Composable
 fun MainPager(menu: @Composable () -> Unit) {
@@ -100,19 +110,27 @@ fun MainPager(menu: @Composable () -> Unit) {
     val settings = DisplaySettingsStore.settings.collectAsState().value
     val pages = settings.pages
     var locked by rememberSaveable { mutableStateOf(false) }
+    // Seite 0 = Sparansicht (AKK-2), dann die Datenseiten, zuletzt das Menü.
+    val pageCount = pages.size + 2
     val pagerState = rememberPagerState(
-        initialPage = if (RecordingService.status.value.running) 0 else pages.size,
-        pageCount = { pages.size + 1 },
+        initialPage = if (RecordingService.status.value.running) 1 else pageCount - 1,
+        pageCount = { pageCount },
     )
     val snapshot = rememberPageSnapshot()
+    val running = RecordingService.status.collectAsState().value.running
+    ScreenDimmer(active = running && pagerState.currentPage < pageCount - 1, dimAfterS = settings.dimAfterS)
+    val pageColors = if (settings.sunDesign) PageColors.SUN else PageColors.BLACK
     // Gesperrt: kein Wischen, die Seite bleibt stehen (ANZ-5).
-    CompositionLocalProvider(LocalPageColors provides if (settings.sunDesign) PageColors.SUN else PageColors.BLACK) {
-        HorizontalPager(pagerState, Modifier.fillMaxSize().safeDrawingPadding(), userScrollEnabled = !locked) { page ->
-            if (page < pages.size) {
-                DataPage(pages[page], snapshot, page, pages.size, locked) { locked = it }
-            } else {
-                menu()
+    HorizontalPager(pagerState, Modifier.fillMaxSize().safeDrawingPadding(), userScrollEnabled = !locked) { page ->
+        when {
+            // Sparansicht immer schwarz, auch im Sonnendesign.
+            page == 0 -> CompositionLocalProvider(LocalPageColors provides PageColors.BLACK) {
+                DataPage(settings.saverFields, snapshot, 0, pageCount - 1, locked) { locked = it }
             }
+            page < pageCount - 1 -> CompositionLocalProvider(LocalPageColors provides pageColors) {
+                DataPage(pages[page - 1], snapshot, page, pageCount - 1, locked) { locked = it }
+            }
+            else -> menu()
         }
     }
 }

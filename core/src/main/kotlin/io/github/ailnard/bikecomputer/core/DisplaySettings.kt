@@ -12,6 +12,10 @@ data class DisplaySettings(
     val heartRateBounds: List<Double> = ZoneModel.HEART_RATE_BOUNDS,
     /** Helles Sonnendesign statt Schwarz (ANZ-3). */
     val sunDesign: Boolean = false,
+    /** Felder der Sparansicht, 2 bis 3 (AKK-2). */
+    val saverFields: List<DataField> = DEFAULT_SAVER_FIELDS,
+    /** Abdunkeln nach so vielen Sekunden ohne Ereignis, 0 = nie (AKK-3). */
+    val dimAfterS: Int = 8,
 ) {
     val powerZones: ZoneModel? get() = ftp?.let { ZoneModel(it, powerBounds) }
     val heartRateZones: ZoneModel? get() = maxHeartRate?.let { ZoneModel(it, heartRateBounds) }
@@ -23,6 +27,8 @@ data class DisplaySettings(
         appendLine("powerzones=" + powerBounds.joinToString(",") { fmt(it) })
         appendLine("hrzones=" + heartRateBounds.joinToString(",") { fmt(it) })
         if (sunDesign) appendLine("sun=1")
+        appendLine("saver=" + saverFields.joinToString(",") { it.name })
+        appendLine("dim=$dimAfterS")
         for (p in pages) appendLine("page=" + p.joinToString(",") { it.name })
     }
 
@@ -31,6 +37,10 @@ data class DisplaySettings(
         const val MAX_PAGES = 10
         val FTP_RANGE = 50..600
         val MAX_HR_RANGE = 100..230
+        val SAVER_FIELD_COUNT = 2..3
+        val DIM_RANGE = 0..120
+
+        val DEFAULT_SAVER_FIELDS = listOf(DataField.POWER_3S, DataField.HEART_RATE, DataField.SPEED)
 
         val DEFAULT_PAGES: List<List<DataField>> = listOf(
             listOf(DataField.POWER_3S, DataField.HEART_RATE, DataField.SPEED, DataField.CADENCE),
@@ -63,6 +73,8 @@ data class DisplaySettings(
                     "hrzones" -> parseBounds(value, ZoneModel.HEART_RATE_BOUNDS.size)?.let { s = s.copy(heartRateBounds = it) }
                     "sun" -> s = s.copy(sunDesign = value.trim() == "1")
                     "page" -> parsePage(value)?.let { if (pages.size < MAX_PAGES) pages += it }
+                    "saver" -> parsePage(value)?.takeIf { it.size in SAVER_FIELD_COUNT }?.let { s = s.copy(saverFields = it) }
+                    "dim" -> value.trim().toIntOrNull()?.takeIf { it in DIM_RANGE }?.let { s = s.copy(dimAfterS = it) }
                 }
             }
             return s.copy(pages = pages.ifEmpty { DEFAULT_PAGES })

@@ -84,7 +84,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 **Deckt ab:** EXP-1 bis EXP-3 · **Test Simon:** Datei auf strava.com/upload/select hochladen.
 
 ### [ ] AP07 Akku und Dauerbetrieb (M)
-1. [ ] Sparansicht, Helligkeit nach Ereignis
+1. [T] Sparansicht, Helligkeit nach Ereignis (Sparansicht = erste Seite, immer schwarz, 2–3 Felder; `pages/ScreenDimmer.kt`, `core/Brightness.kt`; Einstellung „Abdunkeln nach s“)
 2. [ ] Akkumessung je Fahrt
 3. [ ] Hinweis zur Akku-Optimierung, 3-Stunden-Lauf mit Simulator
 

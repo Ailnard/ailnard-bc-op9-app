@@ -69,3 +69,19 @@ class DisplaySettingsTest {
         assertNull(DisplaySettings.parseBounds("0,70,80,90", 4))
     }
 }
+
+class DisplaySettingsSaverTest {
+    @Test
+    fun saverAndDimRoundTrip() {
+        val s = DisplaySettings(saverFields = listOf(DataField.SPEED, DataField.CLOCK), dimAfterS = 15)
+        assertEquals(s, DisplaySettings.decode(s.encode()))
+    }
+
+    @Test
+    fun invalidSaverAndDimFallBack() {
+        val d = DisplaySettings.decode("saver=SPEED\ndim=999")
+        assertEquals(DisplaySettings.DEFAULT_SAVER_FIELDS, d.saverFields)
+        assertEquals(8, d.dimAfterS)
+        assertEquals(0, DisplaySettings.decode("dim=0").dimAfterS)
+    }
+}
