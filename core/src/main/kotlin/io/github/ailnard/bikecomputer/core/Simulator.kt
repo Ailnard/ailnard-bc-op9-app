@@ -39,7 +39,7 @@ object Simulator {
     )
 
     /**
-     * Beispielfahrt, ca. 43 Minuten:
+     * Beispielfahrt, 2805 s (ca. 47 Minuten):
      * Einrollen, Ampel (Auto-Pause), Runde, Anstieg 5 %, Abfahrt, Tunnel (GPS weg),
      * Kaffeepause (manuell), Runde, 4 Intervalle, Stopp.
      * Aussetzer: Puls 30 s, Leistung 15 s, Trittfrequenz 20 s, GPS 60 s.
