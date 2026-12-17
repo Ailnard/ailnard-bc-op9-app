@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP01, Schritt 2
+- **Nächster Schritt:** AP01, Schritt 3
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5)
 - **Bekannte Fehler:** keine
 - **Merkposten für AP01:** Ein früher Entwurf (vor dem Lastenheft, verworfen) zeigte, dass eine Tempo-Glättung ohne Hysterese nach dem Anhalten ca. 3 s weiter Fahrzeit zählt. Die Schwellen aus REC-5 (2/4 km/h) lösen das.
@@ -23,7 +23,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ### [~] AP01 Datenmodell und Simulator (M)
 1. [x] Datenpunkt, Fahrt, Runde, Pause in `core`
-2. [ ] Berechnungen: Distanz, Schnitt, gleitende Leistung, NP, Höhenmeter, automatische Pause
+2. [x] Berechnungen: Distanz, Schnitt, gleitende Leistung, NP, Höhenmeter, automatische Pause
 3. [ ] Simulator mit Beispielfahrt samt Sensoraussetzern
 
 **Deckt ab:** REC-2, REC-5, REC-6 · **Fertig, wenn:** Tests decken Pause, fehlende Werte und Aussetzer ab.
