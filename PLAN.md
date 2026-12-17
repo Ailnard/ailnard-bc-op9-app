@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP04, Schritt 2. AP03 ist auf `main` (`v1.0.16`), Test der Wiederverbindung durch Simon steht aus.
+- **Nächster Schritt:** AP04, Schritt 3a. AP03 ist auf `main` (`v1.0.16`), Test der Wiederverbindung durch Simon steht aus.
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Sensoren (AP03):**
@@ -53,8 +53,10 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ### [~] AP04 Leistung und Trittfrequenz (M)
 1. [x] Leistungsdaten auswerten, einschließlich optionaler Felder (`core/CyclingPowerParser`)
-2. [ ] Trittfrequenz aus Kurbeldaten, Überlauf und Stillstand
-3. [ ] Nullpunktabgleich, Batteriestand, Tempo-/Trittfrequenzsensor
+2. [x] Trittfrequenz aus Kurbeldaten, Überlauf und Stillstand (`core/CadenceCalculator`, Stillstand nach 3 s ohne Umdrehung = 0)
+3. [ ] Nullpunktabgleich, Batteriestand, Tempo-/Trittfrequenzsensor, geteilt in:
+   - 3a. [ ] Leistungsmesser und Trittfrequenzsensor koppeln und verbinden, Leistung und Trittfrequenz in den Datenpunkt
+   - 3b. [ ] Nullpunktabgleich (0x2A66) und Batteriestand (0x2A19)
 
 **Deckt ab:** SEN-4 bis SEN-6 · **Test Simon:** Werte mit der Uhr vergleichen.
 
