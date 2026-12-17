@@ -7,10 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP01, Schritt 3
+- **Nächster Schritt:** AP02, Schritt 1
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5)
 - **Bekannte Fehler:** keine
-- **Merkposten für AP01:** Ein früher Entwurf (vor dem Lastenheft, verworfen) zeigte, dass eine Tempo-Glättung ohne Hysterese nach dem Anhalten ca. 3 s weiter Fahrzeit zählt. Die Schwellen aus REC-5 (2/4 km/h) lösen das.
+- **Merkposten für AP02:**
+  - Bedienereignisse (Pause, Runde …) mit ihrer echten Zeit protokollieren. Sie liegen zwischen zwei Datenpunkten. Liegt ein Ereignis auf derselben ms wie ein Datenpunkt, verarbeitet `RideComputer.compute` das Ereignis zuerst (nur Stop danach).
+  - Der Simulator (`Simulator.generate()`) ist die Datenquelle für den Emulator. Er erzeugt ca. 47 min Beispielfahrt mit Aussetzern.
+  - Die Strecke vom Start bis zum ersten GPS-Fix fehlt, die Fahrzeit zählt aber ab Start. Bei 2 h Fahrt liegt der Fehler unter 0,02 %.
 
 ## Stufe 1: Grundfunktion (M1)
 
@@ -21,10 +24,10 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Fertig, wenn:** `./gradlew :core:test :app:assembleDebug` läuft und die App auf dem Handy startet.
 
-### [~] AP01 Datenmodell und Simulator (M)
+### [x] AP01 Datenmodell und Simulator (M)
 1. [x] Datenpunkt, Fahrt, Runde, Pause in `core`
 2. [x] Berechnungen: Distanz, Schnitt, gleitende Leistung, NP, Höhenmeter, automatische Pause
-3. [ ] Simulator mit Beispielfahrt samt Sensoraussetzern
+3. [x] Simulator mit Beispielfahrt samt Sensoraussetzern
 
 **Deckt ab:** REC-2, REC-5, REC-6 · **Fertig, wenn:** Tests decken Pause, fehlende Werte und Aussetzer ab.
 
