@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP06. AP05 fertig auf dem Paketzweig, AP05.1 und AP05.2 sind auf `main`, AP05.3 noch nicht. Test AP05 durch Simon steht aus. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
+- **Nächster Schritt:** AP06. AP05 komplett auf `main`. Test AP05 durch Simon steht aus. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Datenseiten (AP05):**
