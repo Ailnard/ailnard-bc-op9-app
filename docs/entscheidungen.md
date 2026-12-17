@@ -11,3 +11,4 @@ Jede neue Abhängigkeit bekommt hier einen Satz Begründung (Lastenheft, Kapitel
 | 2026-12-17 | minSdk 31 statt 26 | Lastenheft Kapitel 2. Das OnePlus 9 Pro läuft mit Android 13 oder neuer. |
 | 2026-12-17 | GPS über `LocationManager.GPS_PROVIDER` statt Google-Play-Diensten | Keine zusätzliche Bibliothek, und das reine GPS arbeitet im Flugmodus (Kapitel 2) ohne Netzhilfe. |
 | 2026-12-17 | Partieller WakeLock während der Aufzeichnung | Hält Datenverarbeitung und Simulator bei dunklem Display am Laufen (REC-3). Akkuwirkung wird in AP07 geprüft. |
+| 2026-12-17 | FIT-Datei mit eigenem Schreiber (`core/FitExport`), Garmin FIT SDK 21.223.0 nur als Testabhängigkeit | Lizenz geprüft: Die FIT-Protokoll-Lizenz erlaubt das Protokoll in eigener Software, verbietet aber, das SDK an Dritte weiterzugeben (Abschnitt 2c). Die APK liegt öffentlich im GitHub-Release. Abweichung von Kapitel 5: Die Tests lesen jede Datei mit dem offiziellen SDK zurück. |

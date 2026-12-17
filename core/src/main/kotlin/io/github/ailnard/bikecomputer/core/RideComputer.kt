@@ -95,6 +95,9 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
     private var lastSample: Sample? = null
 
     private val total = Totals()
+
+    /** Gewertete Distanz bisher in m (ohne Pausen), z. B. für den FIT-Export je Datenpunkt. */
+    val distanceM: Double get() = total.distanceM
     private var lap = Totals()
     private var lapIndex = 0
     private var lapStartMs = 0L
@@ -350,7 +353,11 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
          * Spielt eine gespeicherte Fahrt ein und gibt den Rechner im erreichten Zustand
          * zurück, z. B. um eine abgebrochene Fahrt live weiterzurechnen.
          */
-        fun replay(ride: Ride, config: RideConfig = RideConfig()): RideComputer {
+        fun replay(
+            ride: Ride,
+            config: RideConfig = RideConfig(),
+            afterSample: ((Sample, RideComputer) -> Unit)? = null,
+        ): RideComputer {
             val c = RideComputer(config)
             val items = (ride.events.map { it.timeMs to it } + ride.samples.map { it.timeMs to it })
                 // Bei gleicher Zeit: Ereignisse vor dem Datenpunkt, nur Stop danach.
@@ -359,7 +366,7 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
                 }))
             for ((_, item) in items) when (item) {
                 is RideEvent -> c.onEvent(item)
-                is Sample -> c.onSample(item)
+                is Sample -> { c.onSample(item); afterSample?.invoke(item, c) }
             }
             return c
         }

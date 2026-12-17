@@ -17,4 +17,6 @@ kotlin {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    // Nur zum Zurücklesen der eigenen FIT-Dateien im Test, nicht in der APK (Lizenz, siehe docs/entscheidungen.md).
+    testImplementation("com.garmin:fit:21.223.0")
 }

@@ -78,7 +78,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 **Deckt ab:** ANZ-1 bis ANZ-6, AKK-1 · **Test Simon:** Ablesbarkeit draußen am Lenker.
 
 ### [ ] AP06 FIT-Export und Fahrtenliste (M)
-1. [ ] Protokoll in FIT umwandeln, Test liest die Datei zurück
+1. [x] Protokoll in FIT umwandeln, Test liest die Datei zurück (`core/FitExport`, eigener Schreiber, Test mit Garmin-SDK)
 2. [ ] Fahrtenliste, Teilen, Löschen
 
 **Deckt ab:** EXP-1 bis EXP-3 · **Test Simon:** Datei auf strava.com/upload/select hochladen.
