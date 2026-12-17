@@ -360,7 +360,8 @@ class RecordingService : Service() {
     /** Spielt die Beispielfahrt in Echtzeit ab, ein Datenpunkt pro Sekunde. */
     private fun startSimulator() {
         simulatorJob = scope.launch {
-            val ride = Simulator.generate(startMs = System.currentTimeMillis())
+            // 4 Durchgänge der Beispielfahrt, gut 3 Stunden (Dauerlauf AP07).
+            val ride = Simulator.generate(Simulator.repeated(4), startMs = System.currentTimeMillis())
             for (sample in ride.samples) {
                 val wait = sample.timeMs - System.currentTimeMillis()
                 if (wait > 0) delay(wait)

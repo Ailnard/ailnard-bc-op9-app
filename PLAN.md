@@ -7,9 +7,20 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP06. AP05 komplett auf `main`. Test AP05 durch Simon steht aus. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
+- **Nächster Schritt:** Test AP06 und AP07 durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP06 und AP07 liegen auf `claude/happy-hypatia-un392c`, noch nicht auf `main`. Test AP05 steht aus. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
+- **Test AP06/AP07 für Simon:**
+  1. Simulator-Fahrt einige Minuten, beenden. Menü → „Fahrten“: Eintrag mit Datum, km, Fahrzeit, Ø W. „Teilen (FIT)“ → Datei z. B. in Google Drive ablegen und auf strava.com/upload/select hochladen. Löschen fragt nach.
+  2. Während der Fahrt: Display bleibt an und wird nach 8 s dunkel; Berühren, Runde oder Pause machen es hell. Ganz links die Sparansicht (schwarz, 3 Felder). Ist die Dunkelstufe (`DIM_BRIGHTNESS` = 0,01) draußen zu dunkel oder zu hell?
+  3. Steht im Menü der rote Akku-Hinweis: „App-Info öffnen“ → Akku → Uneingeschränkt. Danach verschwindet der Hinweis.
+  4. Dauerlauf: Simulator-Fahrt mit Display aus bzw. dunkel 3 h laufen lassen, Akkustand vorher notieren. Danach in „Fahrten“ den Wert „Akku %/h“ ablesen (Ziel Sparansicht ≤ 8 %/h, AKK-6).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
+- **Merkposten Export und Akku (AP06, AP07):**
+  - FIT-Datei mit eigenem Schreiber (`core/FitExport`), das Garmin-SDK nur in den Tests (Lizenz, `docs/entscheidungen.md`). Abweichung von Lastenheft Kapitel 5, Zustimmung durch Simon offen.
+  - Je Fahrt in `files/rides/`: `<Start>.log`, `.fit`, `.summary`. FIT und Kurzfassung entstehen beim Beenden im Hintergrund, fehlende baut die Liste nach. Ältere Fahrten ohne FIT bekommen so beim Teilen eine.
+  - Akku: Android meldet nur ganze Prozent. %/h zählt zwischen erstem und letztem Wechsel, braucht mindestens 10 min dazwischen und kein Laden. Bei kurzen Fahrten steht „–“.
+  - Abdunkeln nur auf den Datenseiten während der Fahrt. Im Menü gelten Systemhelligkeit und Bildschirm-Timeout. Hell = Systemhelligkeit (auch automatisch).
+  - Der Akkuverbrauch wird nicht nach Ansicht getrennt (Sparansicht/Karte, AKK-6). Für den Vergleich je Messfahrt nur eine Ansicht nutzen.
 - **Merkposten Datenseiten (AP05):**
   - `rememberPageSnapshot` liest Werte nur auf die volle Sekunde (AKK-1); Seiten zeichnen nur bei neuem Abzug.
   - Ohne eingetragene FTP bzw. Maximalpuls gibt es keine Zonen (Feld zeigt „–“).
@@ -83,10 +94,10 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** EXP-1 bis EXP-3 · **Test Simon:** Datei auf strava.com/upload/select hochladen.
 
-### [ ] AP07 Akku und Dauerbetrieb (M)
+### [T] AP07 Akku und Dauerbetrieb (M)
 1. [T] Sparansicht, Helligkeit nach Ereignis (Sparansicht = erste Seite, immer schwarz, 2–3 Felder; `pages/ScreenDimmer.kt`, `core/Brightness.kt`; Einstellung „Abdunkeln nach s“)
 2. [T] Akkumessung je Fahrt (Akkustand als `B;`-Zeile im Protokoll, `core/BatteryUsage`: %/h zwischen erstem und letztem Prozentwechsel; Anzeige in der Fahrtenliste)
-3. [ ] Hinweis zur Akku-Optimierung, 3-Stunden-Lauf mit Simulator
+3. [T] Hinweis zur Akku-Optimierung, 3-Stunden-Lauf mit Simulator (Hinweis im Menü mit Knopf „App-Info öffnen“; Dauertest `core/LongRideTest` über 3 h; App-Simulator läuft jetzt gut 3 h)
 
 **Deckt ab:** AKK-2, AKK-3, AKK-5, AKK-6 · **Danach Meilenstein M1.** Weiter erst, wenn Simon M1 bestanden meldet.
 
@@ -151,6 +162,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 - Tempo aus dem Radsensor (0x2A5B, Raddaten) mit einstellbarem Radumfang. Die Daten werden schon gelesen, aber nicht genutzt; Tempo kommt bisher nur vom GPS.
 
 - Nach einem Absturz startet die Aufzeichnung erst, wenn Simon die App öffnet (`START_NOT_STICKY`, weil Android 14+ Standortdienste nur aus der sichtbaren App erlaubt). Prüfen, ob ein automatischer Neustart ohne Bedienung möglich ist.
+- Handytemperatur mit dem Akkustand protokollieren (Risiko „Handy drosselt bei Hitze“, Kapitel 7). Steht im selben Android-Signal.
 - Schreiben und `fsync` laufen auf dem Hauptthread. Falls die Oberfläche ruckelt, auf einen eigenen Thread verlegen.
 
 Nur sammeln, nicht bauen:

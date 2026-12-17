@@ -76,6 +76,10 @@ object Simulator {
         ),
     )
 
+    /** Die Schritte von [scenario] mehrfach hintereinander, z. B. für einen Dauerlauf. Aussetzer nur im ersten Durchgang. */
+    fun repeated(times: Int, scenario: Scenario = example): Scenario =
+        scenario.copy(steps = List(times) { scenario.steps }.flatten())
+
     fun generate(scenario: Scenario = example, startMs: Long = 1_700_000_000_000L): Ride {
         val rnd = Random(scenario.seed)
         val samples = mutableListOf<Sample>()

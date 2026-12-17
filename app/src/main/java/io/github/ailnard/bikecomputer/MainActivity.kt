@@ -38,7 +38,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import io.github.ailnard.bikecomputer.pages.DataPage
 import io.github.ailnard.bikecomputer.pages.rememberPageSnapshot
+import io.github.ailnard.bikecomputer.recording.BatteryOptimizationHint
 import io.github.ailnard.bikecomputer.recording.RecordingPanel
+import io.github.ailnard.bikecomputer.recording.ResumeTick
 import io.github.ailnard.bikecomputer.recording.RecordingService
 import io.github.ailnard.bikecomputer.sensors.SensorScreen
 import io.github.ailnard.bikecomputer.rides.RideListScreen
@@ -95,6 +97,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ota.onResume()
+        ResumeTick.value.value++
     }
 }
 
@@ -167,7 +170,9 @@ fun HomeScreen(onSensors: () -> Unit, onSettings: () -> Unit, onRides: () -> Uni
             "Installiert über: ${installerName(LocalContext.current)}",
             style = MaterialTheme.typography.bodySmall,
         )
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(16.dp))
+        BatteryOptimizationHint()
+        Spacer(Modifier.height(16.dp))
         RecordingPanel()
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = onRides) { Text("Fahrten") }
