@@ -5,6 +5,7 @@ import io.github.ailnard.bikecomputer.core.Ride
 import io.github.ailnard.bikecomputer.core.RideEvent
 import io.github.ailnard.bikecomputer.core.RideLog
 import io.github.ailnard.bikecomputer.core.Sample
+import io.github.ailnard.bikecomputer.rides.RideArchive
 import java.io.File
 import java.io.FileOutputStream
 import java.io.OutputStreamWriter
@@ -15,9 +16,12 @@ import java.io.OutputStreamWriter
  * Jede Zeile geht sofort an das Betriebssystem (übersteht das Abschießen der App).
  * Spätestens alle [SYNC_INTERVAL_MS] wird zusätzlich auf den Speicher geschrieben
  * (`fsync`, übersteht leeren Akku). So fehlen nach einem Abbruch höchstens etwa 5 s.
- * Beim Beenden wird die Datei zu `rides/<Startzeit>.log` umbenannt; die FIT-Datei folgt in AP06.
+ * Beim Beenden wird die Datei zu `rides/<Startzeit>.log` umbenannt; FIT-Datei und Kurzfassung
+ * erzeugt danach [RideArchive].
  */
 class RideLogFile(context: Context) {
+
+    private val appContext = context.applicationContext
 
     companion object {
         const val SYNC_INTERVAL_MS = 4_000L
@@ -63,7 +67,7 @@ class RideLogFile(context: Context) {
         append(stop)
         close()
         val start = read().startMs ?: stop.timeMs
-        current.renameTo(File(dir, "$start.log"))
+        if (current.renameTo(File(dir, "$start.log"))) RideArchive(appContext).finalizeAsync(start)
     }
 
     /** Schließt eine abgebrochene Fahrt ab, ohne sie fortzusetzen. */

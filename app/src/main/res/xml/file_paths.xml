@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nur die Fahrten dürfen über den FileProvider geteilt werden (EXP-2). -->
+<paths>
+    <files-path name="rides" path="rides/" />
+</paths>

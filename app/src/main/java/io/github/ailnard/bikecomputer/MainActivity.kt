@@ -38,6 +38,7 @@ import io.github.ailnard.bikecomputer.pages.rememberPageSnapshot
 import io.github.ailnard.bikecomputer.recording.RecordingPanel
 import io.github.ailnard.bikecomputer.recording.RecordingService
 import io.github.ailnard.bikecomputer.sensors.SensorScreen
+import io.github.ailnard.bikecomputer.rides.RideListScreen
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,11 +58,17 @@ class MainActivity : ComponentActivity() {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     var showSensors by rememberSaveable { mutableStateOf(false) }
                     var showSettings by rememberSaveable { mutableStateOf(false) }
+                    var showRides by rememberSaveable { mutableStateOf(false) }
                     when {
                         showSensors -> SensorScreen(onBack = { showSensors = false })
                         showSettings -> SettingsScreen(onBack = { showSettings = false })
+                        showRides -> RideListScreen(onBack = { showRides = false })
                         else -> MainPager {
-                            HomeScreen(onSensors = { showSensors = true }, onSettings = { showSettings = true }) {
+                            HomeScreen(
+                                onSensors = { showSensors = true },
+                                onSettings = { showSettings = true },
+                                onRides = { showRides = true },
+                            ) {
                                 ota.Content()
                             }
                         }
@@ -125,7 +132,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun HomeScreen(onSensors: () -> Unit, onSettings: () -> Unit, updateSection: @Composable () -> Unit) {
+fun HomeScreen(onSensors: () -> Unit, onSettings: () -> Unit, onRides: () -> Unit, updateSection: @Composable () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -145,6 +152,7 @@ fun HomeScreen(onSensors: () -> Unit, onSettings: () -> Unit, updateSection: @Co
         Spacer(Modifier.height(32.dp))
         RecordingPanel()
         Spacer(Modifier.height(16.dp))
+        TextButton(onClick = onRides) { Text("Fahrten") }
         TextButton(onClick = onSensors) { Text("Sensoren") }
         TextButton(onClick = onSettings) { Text("Datenseiten und Zonen") }
         Spacer(Modifier.height(16.dp))
