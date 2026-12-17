@@ -7,13 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP02, Schritt 2
+- **Nächster Schritt:** AP02, Schritt 3
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5)
 - **Bekannte Fehler:** keine
 - **Merkposten für AP02:**
   - Bedienereignisse (Pause, Runde …) mit ihrer echten Zeit protokollieren. Sie liegen zwischen zwei Datenpunkten. Liegt ein Ereignis auf derselben ms wie ein Datenpunkt, verarbeitet `RideComputer.compute` das Ereignis zuerst (nur Stop danach).
   - Der Simulator (`Simulator.generate()`) ist die Datenquelle für den Emulator. Er erzeugt ca. 47 min Beispielfahrt mit Aussetzern.
-  - `RecordingService` liefert Datenpunkte nur an `RecordingService.status`, noch ohne Speicherung. Er läuft mit `START_NOT_STICKY`; die Wiederaufnahme kommt mit Schritt 2. Das Test-Bedienfeld `RecordingPanel` ersetzt Schritt 3.
+  - `RecordingService` liefert Datenpunkte nur an `RecordingService.status`, und schreibt sie über `RideLogFile` nach `files/rides/current.log` (Format: `core/RideLog`). Beim Beenden wird daraus `rides/<Startzeit>.log`. Bisher schreibt er nur Start und Stop; Pause und Runde fügt Schritt 3 über `RideLogFile.append(event)` hinzu. Das Test-Bedienfeld `RecordingPanel` ersetzt Schritt 3.
   - Die Strecke vom Start bis zum ersten GPS-Fix fehlt, die Fahrzeit zählt aber ab Start. Bei 2 h Fahrt liegt der Fehler unter 0,02 %.
 
 ## Stufe 1: Grundfunktion (M1)
@@ -34,7 +34,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ### [~] AP02 GPS und sichere Aufzeichnung (M)
 1. [T] Berechtigungen und Vordergrunddienst (Test auf dem Handy offen)
-2. [ ] Anhängendes Protokoll, Wiederherstellung nach Abbruch
+2. [T] Anhängendes Protokoll, Wiederherstellung nach Abbruch (Test auf dem Handy offen)
 3. [ ] Start, Pause, Runde, Beenden mit einfacher Oberfläche
 
 **Deckt ab:** REC-1, REC-3, REC-4 · **Fertig, wenn:** nach erzwungenem Beenden während der Simulation fehlen höchstens 5 Sekunden.
@@ -130,5 +130,8 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 **Deckt ab:** NAV-3, NAV-4 · **Danach Meilenstein M4.**
 
 ## Ideen für später
+
+- Nach einem Absturz startet die Aufzeichnung erst, wenn Simon die App öffnet (`START_NOT_STICKY`, weil Android 14+ Standortdienste nur aus der sichtbaren App erlaubt). Prüfen, ob ein automatischer Neustart ohne Bedienung möglich ist.
+- Schreiben und `fsync` laufen auf dem Hauptthread. Falls die Oberfläche ruckelt, auf einen eigenen Thread verlegen.
 
 Nur sammeln, nicht bauen:

@@ -45,11 +45,16 @@ fun RecordingPanel() {
     val status by RecordingService.status.collectAsState()
     var simulated by remember { mutableStateOf(false) }
     var denied by remember { mutableStateOf(false) }
+    var resume by remember { mutableStateOf(false) }
+    // Liegt noch eine abgebrochene Fahrt im Protokoll? Neu prüfen, sobald die Aufzeichnung endet.
+    var unfinished by remember(status.running) {
+        mutableStateOf(!status.running && runCatching { RideLogFile(context).hasUnfinished() }.getOrDefault(false))
+    }
 
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         if (hasLocation(context)) {
             denied = false
-            RecordingService.start(context, simulated)
+            RecordingService.start(context, simulated, resume)
         } else {
             denied = true
         }
@@ -58,10 +63,27 @@ fun RecordingPanel() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (status.running) {
             Button(onClick = { RecordingService.stop(context) }) { Text("Aufzeichnung stoppen") }
+        } else if (unfinished) {
+            Text("Eine Fahrt wurde nicht beendet.")
+            Spacer(Modifier.height(8.dp))
+            Row {
+                Button(onClick = {
+                    resume = true
+                    if (hasLocation(context)) RecordingService.start(context, simulated, true) else launcher.launch(PERMISSIONS)
+                }) { Text("Fortsetzen") }
+                Spacer(Modifier.width(12.dp))
+                Button(onClick = {
+                    runCatching { RideLogFile(context).finishUnfinished() }
+                    unfinished = false
+                }) { Text("Abschließen") }
+            }
         } else {
             Button(onClick = {
+                resume = false
                 if (hasLocation(context)) RecordingService.start(context, simulated) else launcher.launch(PERMISSIONS)
             }) { Text("Aufzeichnung starten") }
+        }
+        if (!status.running) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked = simulated, onCheckedChange = { simulated = it })
                 Spacer(Modifier.width(4.dp))

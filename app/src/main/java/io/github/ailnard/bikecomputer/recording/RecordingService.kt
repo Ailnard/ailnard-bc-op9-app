@@ -18,6 +18,8 @@ import android.os.PowerManager
 import android.util.Log
 import io.github.ailnard.bikecomputer.MainActivity
 import io.github.ailnard.bikecomputer.R
+import io.github.ailnard.bikecomputer.core.RideEvent
+import io.github.ailnard.bikecomputer.core.RideLog
 import io.github.ailnard.bikecomputer.core.Sample
 import io.github.ailnard.bikecomputer.core.Simulator
 import kotlinx.coroutines.CoroutineScope
@@ -57,14 +59,17 @@ class RecordingService : Service() {
         private const val ACTION_START = "start"
         private const val ACTION_STOP = "stop"
         private const val EXTRA_SIMULATED = "simulated"
+        private const val EXTRA_RESUME = "resume"
 
         private val _status = MutableStateFlow(RecordingStatus())
         val status: StateFlow<RecordingStatus> = _status
 
-        fun start(context: Context, simulated: Boolean) {
+        /** Neue Fahrt starten oder mit [resume] die abgebrochene Fahrt fortsetzen. */
+        fun start(context: Context, simulated: Boolean, resume: Boolean = false) {
             val intent = Intent(context, RecordingService::class.java)
                 .setAction(ACTION_START)
                 .putExtra(EXTRA_SIMULATED, simulated)
+                .putExtra(EXTRA_RESUME, resume)
             context.startForegroundService(intent)
         }
 
@@ -76,20 +81,25 @@ class RecordingService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var simulatorJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private var log: RideLogFile? = null
     private val locationListener = LocationListener { onSample(it.toSample()) }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
-            ACTION_START -> if (!_status.value.running) begin(intent.getBooleanExtra(EXTRA_SIMULATED, false))
+            ACTION_START -> if (!_status.value.running) {
+                begin(intent.getBooleanExtra(EXTRA_SIMULATED, false), intent.getBooleanExtra(EXTRA_RESUME, false))
+            }
             ACTION_STOP -> end()
         }
-        // Wiederaufnahme nach Abbruch folgt in AP02.2 aus dem Protokoll.
+        // Nach einem Abbruch startet Android den Dienst nicht von selbst neu: Ein
+        // Standort-Vordergrunddienst darf nur aus der sichtbaren App starten. Die App
+        // bietet beim nächsten Öffnen Fortsetzen oder Abschließen an (REC-4).
         return START_NOT_STICKY
     }
 
-    private fun begin(simulated: Boolean) {
+    private fun begin(simulated: Boolean, resume: Boolean) {
         try {
             startForeground(NOTIFICATION_ID, buildNotification(simulated), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
         } catch (e: Exception) {
@@ -98,13 +108,36 @@ class RecordingService : Service() {
             stopSelf()
             return
         }
+        if (!openLog(resume)) {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return
+        }
         acquireWakeLock()
         _status.value = RecordingStatus(running = true, simulated = simulated)
         if (simulated) startSimulator() else startGps()
     }
 
+    private fun openLog(resume: Boolean): Boolean = try {
+        val file = RideLogFile(this)
+        val now = System.currentTimeMillis()
+        val previous = if (resume && file.hasUnfinished()) file.read() else null
+        // Eine neue Fahrt darf keine abgebrochene überschreiben: diese erst abschließen.
+        if (previous == null && file.hasUnfinished()) file.finishUnfinished()
+        file.open()
+        if (previous != null) RideLog.resumeEvents(previous, now).forEach(file::append)
+        else file.append(RideEvent.Start(now))
+        log = file
+        true
+    } catch (e: Exception) {
+        Log.e(TAG, "Protokoll nicht beschreibbar", e)
+        false
+    }
+
     private fun end() {
         stopSources()
+        log?.let { runCatching { it.finish(RideEvent.Stop(System.currentTimeMillis())) } }
+        log = null
         _status.value = _status.value.copy(running = false)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -112,6 +145,9 @@ class RecordingService : Service() {
 
     override fun onDestroy() {
         stopSources()
+        // Ohne Stop beendet (z. B. vom System): Protokoll bleibt zum Fortsetzen liegen.
+        log?.close()
+        log = null
         _status.value = _status.value.copy(running = false)
         scope.cancel()
         super.onDestroy()
@@ -126,6 +162,11 @@ class RecordingService : Service() {
     }
 
     private fun onSample(sample: Sample) {
+        try {
+            log?.append(sample)
+        } catch (e: Exception) {
+            Log.e(TAG, "Datenpunkt nicht gespeichert", e)
+        }
         val s = _status.value
         _status.value = s.copy(sampleCount = s.sampleCount + 1, last = sample)
     }
