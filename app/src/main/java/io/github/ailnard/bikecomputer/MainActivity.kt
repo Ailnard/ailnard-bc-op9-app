@@ -23,7 +23,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import io.github.ailnard.bikecomputer.pages.DEFAULT_PAGES
+import io.github.ailnard.bikecomputer.pages.DataPage
+import io.github.ailnard.bikecomputer.pages.rememberPageSnapshot
 import io.github.ailnard.bikecomputer.recording.RecordingPanel
+import io.github.ailnard.bikecomputer.recording.RecordingService
 import io.github.ailnard.bikecomputer.sensors.SensorScreen
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
@@ -46,7 +52,7 @@ class MainActivity : ComponentActivity() {
                     if (showSensors) {
                         SensorScreen(onBack = { showSensors = false })
                     } else {
-                        HomeScreen(onSensors = { showSensors = true }) { ota.Content() }
+                        MainPager { HomeScreen(onSensors = { showSensors = true }) { ota.Content() } }
                     }
                 }
             }
@@ -61,6 +67,23 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         ota.onResume()
+    }
+}
+
+/**
+ * Datenseiten zum Wischen (ANZ-1), als letzte Seite das Menü mit Start und Sensoren.
+ * Läuft eine Fahrt, öffnet die App auf der ersten Datenseite, sonst auf dem Menü.
+ */
+@Composable
+fun MainPager(menu: @Composable () -> Unit) {
+    val pages = DEFAULT_PAGES
+    val pagerState = rememberPagerState(
+        initialPage = if (RecordingService.status.value.running) 0 else pages.size,
+        pageCount = { pages.size + 1 },
+    )
+    val snapshot = rememberPageSnapshot()
+    HorizontalPager(pagerState, Modifier.fillMaxSize().safeDrawingPadding()) { page ->
+        if (page < pages.size) DataPage(pages[page], snapshot, page, pages.size) else menu()
     }
 }
 
@@ -79,7 +102,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 @Composable
 fun HomeScreen(onSensors: () -> Unit, updateSection: @Composable () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

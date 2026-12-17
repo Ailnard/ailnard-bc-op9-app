@@ -10,6 +10,11 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 - **Nächster Schritt:** AP05 (erst nach Simons Test von AP03 und AP04). AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
+- **Merkposten Datenseiten (AP05):**
+  - `rememberPageSnapshot` liest Werte nur auf die volle Sekunde (AKK-1); Seiten zeichnen nur bei neuem Abzug.
+  - FTP 200 W und Maximalpuls 185 sind bis AP05.2 fest eingetragen (`DataPages.kt`).
+  - Ziffernhöhe bei 4 Feldern nur gerechnet (≈ 21 mm), nicht gemessen. Lange Werte wie „1:01:01“ werden kleiner, deshalb steht die Fahrzeit nicht auf der 4er-Seite.
+  - Start, Pause, Runde und Beenden gibt es nur auf der letzten Seite (Menü). Große Bedienflächen und Sperre folgen in AP05.3.
 - **Merkposten Sensoren (AP03):**
   - `RecordingService` verbindet beim Start alle gekoppelten Pulsgurte (`SensorConnections`, verbindet nach Abbruch selbst neu). Der Puls kommt über `FreshValue` (3 s) in jeden GPS-Datenpunkt; im Simulator-Modus ersetzt ein echter Gurt den simulierten Puls.
   - Datenpunkte entstehen nur mit GPS-Fix. Ohne Fix (drinnen, Tunnel) werden auch Puls, Leistung und Trittfrequenz nicht aufgezeichnet. Ein eigener 1-Hz-Takt im Dienst würde das lösen. In AP04 bewusst nicht umgesetzt (außerhalb des Pakets); Entscheidung durch Simon offen.
@@ -64,7 +69,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 ### [ ] AP05 Datenseiten (M)
 1. [ ] Felder und Seiten mit schwarzem Design, geteilt in:
    - 1a. [x] `core`: Feldkatalog mit Formatierung (fehlend = „–“), Zonen aus FTP/Maximalpuls, Steigung im `RideComputer` (`core/DataField`, `core/Zones`; Leistungszone aus 3-s-Leistung)
-   - 1b. [ ] Oberfläche: Seiten wischen, Raster mit 1 bis 8 Feldern, Ziffern ≥ 15 mm bei 4 Feldern, Zonen mit Farbe und Zahl, höchstens 1 Neuzeichnung pro Sekunde, feste Standardseiten
+   - 1b. [T] Oberfläche: Seiten wischen, Raster mit 1 bis 8 Feldern, Ziffern ≥ 15 mm bei 4 Feldern, Zonen mit Farbe und Zahl, höchstens 1 Neuzeichnung pro Sekunde, feste Standardseiten (`pages/DataPages.kt`; letzte Seite = bisheriges Menü)
 2. [ ] Seiten belegen, FTP, Maximalpuls und Zonen einstellen
 3. [ ] Sonnendesign, Sperre
 

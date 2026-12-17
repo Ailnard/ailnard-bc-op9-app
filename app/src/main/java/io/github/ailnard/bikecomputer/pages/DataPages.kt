@@ -1,0 +1,194 @@
+package io.github.ailnard.bikecomputer.pages
+
+import android.content.Context
+import android.os.BatteryManager
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.ailnard.bikecomputer.core.DataField
+import io.github.ailnard.bikecomputer.core.DataFields
+import io.github.ailnard.bikecomputer.core.DisplayContext
+import io.github.ailnard.bikecomputer.core.RideState
+import io.github.ailnard.bikecomputer.core.RideStats
+import io.github.ailnard.bikecomputer.core.ZoneModel
+import io.github.ailnard.bikecomputer.recording.RecordingService
+import kotlinx.coroutines.delay
+
+/** Feste Standardseiten, bis sie in AP05.2 einstellbar sind (ANZ-1). */
+val DEFAULT_PAGES: List<List<DataField>> = listOf(
+    listOf(DataField.POWER_3S, DataField.HEART_RATE, DataField.SPEED, DataField.CADENCE),
+    listOf(
+        DataField.SPEED, DataField.AVG_SPEED, DataField.DISTANCE,
+        DataField.MOVING_TIME, DataField.CLOCK, DataField.ASCENT,
+    ),
+    listOf(
+        DataField.POWER, DataField.POWER_10S, DataField.POWER_30S, DataField.AVG_POWER,
+        DataField.LAP_POWER, DataField.NORMALIZED_POWER, DataField.POWER_ZONE, DataField.BALANCE,
+    ),
+    listOf(
+        DataField.HEART_RATE, DataField.HEART_RATE_ZONE, DataField.ALTITUDE,
+        DataField.GRADE, DataField.PHONE_BATTERY, DataField.CLOCK,
+    ),
+)
+
+// Vorläufige Bezugswerte, bis FTP und Maximalpuls in AP05.2 einstellbar sind.
+private val POWER_ZONES = ZoneModel.power(200)
+private val HEART_RATE_ZONES = ZoneModel.heartRate(185)
+
+/** Was eine Datenseite zeichnet: ein Abzug der Werte zu einem Sekundentakt. */
+data class PageSnapshot(val stats: RideStats?, val ctx: DisplayContext, val simulated: Boolean)
+
+/**
+ * Liefert einmal pro Sekunde, auf die volle Sekunde, einen neuen Abzug (AKK-1).
+ * Die Werte werden nur hier gelesen, damit Änderungen dazwischen nichts neu zeichnen.
+ */
+@Composable
+fun rememberPageSnapshot(): PageSnapshot {
+    val context = LocalContext.current
+    val snapshot by produceState(takeSnapshot(context)) {
+        while (true) {
+            delay(1000 - System.currentTimeMillis() % 1000)
+            value = takeSnapshot(context)
+        }
+    }
+    return snapshot
+}
+
+private fun takeSnapshot(context: Context): PageSnapshot {
+    val status = RecordingService.status.value
+    val battery = context.getSystemService(BatteryManager::class.java)
+        ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+        ?.takeIf { it in 0..100 }
+    val ctx = DisplayContext(
+        nowMs = System.currentTimeMillis(),
+        phoneBatteryPercent = battery,
+        powerZones = POWER_ZONES,
+        heartRateZones = HEART_RATE_ZONES,
+    )
+    return PageSnapshot(status.stats, ctx, status.simulated)
+}
+
+/** Eine Datenseite mit 1 bis 8 Feldern auf reinem Schwarz (ANZ-1, ANZ-3). */
+@Composable
+fun DataPage(fields: List<DataField>, snapshot: PageSnapshot, pageIndex: Int, pageCount: Int) {
+    Column(Modifier.fillMaxSize().background(Color.Black)) {
+        StatusLine(snapshot, pageIndex, pageCount)
+        val rows = layoutRows(fields.take(8))
+        rows.forEachIndexed { r, row ->
+            if (r > 0) Divider(horizontal = true)
+            Row(Modifier.fillMaxWidth().weight(1f)) {
+                row.forEachIndexed { c, field ->
+                    if (c > 0) Divider(horizontal = false)
+                    FieldCell(field, snapshot, Modifier.weight(1f).fillMaxHeight())
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bis 4 Felder untereinander, so werden die Ziffern am größten (ANZ-4).
+ * Ab 5 Feldern zwei Spalten; bei ungerader Zahl bekommt das erste Feld eine ganze Zeile.
+ */
+fun layoutRows(fields: List<DataField>): List<List<DataField>> {
+    if (fields.size <= 4) return fields.map { listOf(it) }
+    val head = if (fields.size % 2 == 1) listOf(listOf(fields.first())) else emptyList()
+    return head + fields.drop(head.size).chunked(2)
+}
+
+@Composable
+private fun Divider(horizontal: Boolean) {
+    val size = if (horizontal) Modifier.fillMaxWidth().height(1.dp) else Modifier.fillMaxHeight().width(1.dp)
+    Box(size.background(Color(0xFF333333)))
+}
+
+@Composable
+private fun StatusLine(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int) {
+    val state = when (snapshot.stats?.state) {
+        RideState.ACTIVE -> "Läuft"
+        RideState.MANUAL_PAUSE -> "Pause"
+        RideState.AUTO_PAUSE -> "Auto-Pause"
+        RideState.STOPPED -> "Beendet"
+        RideState.IDLE, null -> "Keine Fahrt"
+    } + if (snapshot.simulated) " · Simulator" else ""
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(state, color = Color.White, fontSize = 14.sp)
+        Text("Seite ${pageIndex + 1}/$pageCount", color = Color.White, fontSize = 14.sp)
+    }
+}
+
+@Composable
+private fun FieldCell(field: DataField, snapshot: PageSnapshot, modifier: Modifier) {
+    val value = DataFields.format(field, snapshot.stats, snapshot.ctx)
+    val zoneCount = when (field) {
+        DataField.HEART_RATE, DataField.HEART_RATE_ZONE -> HEART_RATE_ZONES.count
+        else -> POWER_ZONES.count
+    }
+    val zoneColor = value.zone?.let { zoneColor(it, zoneCount) }
+    Row(modifier) {
+        // Zonen haben Farbe und Zahl (ANZ-4): Farbbalken links, Zahl in der Beschriftung.
+        Box(Modifier.width(8.dp).fillMaxHeight().background(zoneColor ?: Color.Black))
+        Column(Modifier.fillMaxSize().padding(start = 4.dp, end = 8.dp, top = 2.dp)) {
+            val label = field.label + (value.zone?.let { "  Z$it" } ?: "") +
+                if (value.unit.isNotEmpty()) "  ${value.unit}" else ""
+            Text(label, color = Color(0xFFBBBBBB), fontSize = 14.sp, maxLines = 1)
+            FittedNumber(value.text, Modifier.fillMaxWidth().weight(1f))
+        }
+    }
+}
+
+/** Ziffern so groß, wie die Zelle es zulässt. Feste Ziffernbreite (tnum), damit nichts springt. */
+@Composable
+private fun FittedNumber(text: String, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = remember { TextStyle(fontWeight = FontWeight.Bold, fontSize = 100.sp, lineHeight = 100.sp, fontFeatureSettings = "tnum") }
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val ref = measurer.measure(text, base)
+        // Zeilenhöhe = Schriftgröße; die Ziffern selbst sind etwa 0,72 × Schriftgröße hoch.
+        val scale = minOf(
+            constraints.maxWidth.toFloat() / ref.size.width,
+            constraints.maxHeight.toFloat() / ref.size.height,
+        )
+        val size = with(density) { (100.sp.toPx() * scale).toSp() }
+        Text(text, style = base.copy(fontSize = size, lineHeight = size), color = Color.White, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Zonenfarben von kühl nach heiß; 5er-Pulszonen nutzen Zone 1–4 und 6 der 7er-Skala. */
+fun zoneColor(zone: Int, count: Int): Color {
+    val seven = listOf(
+        Color(0xFF9E9E9E), Color(0xFF2196F3), Color(0xFF4CAF50), Color(0xFFFFEB3B),
+        Color(0xFFFF9800), Color(0xFFF44336), Color(0xFFB040FF),
+    )
+    val five = listOf(seven[0], seven[1], seven[2], seven[4], seven[5])
+    val list = if (count <= 5) five else seven
+    return list[(zone - 1).coerceIn(0, list.size - 1)]
+}
