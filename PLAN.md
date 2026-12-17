@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP00, Schritt 2
+- **Nächster Schritt:** AP00, Schritt 3
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5)
 - **Bekannte Fehler:** keine
 - **Merkposten für AP01:** Ein früher Entwurf (vor dem Lastenheft, verworfen) zeigte, dass eine Tempo-Glättung ohne Hysterese nach dem Anhalten ca. 3 s weiter Fahrzeit zählt. Die Schwellen aus REC-5 (2/4 km/h) lösen das.
@@ -16,7 +16,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ### [~] AP00 Einrichtung (S)
 1. [x] Limit-Anzeige prüfen: `python3 .claude/nutzungslimit.py --pruefen`. Fehlt Python oder heißt es anders, den Befehl in `.claude/settings.json` und `CLAUDE.md` anpassen oder das Skript nach PowerShell übertragen.
-2. [ ] Git-Repository mit passender `.gitignore`, Android-SDK und JDK prüfen
+2. [x] Git-Repository mit passender `.gitignore`, Android-SDK und JDK prüfen
 3. [ ] Gradle-Projekt mit Modulen `core` und `app`, leere schwarze Startseite
 
 **Fertig, wenn:** `./gradlew :core:test :app:assembleDebug` läuft und die App auf dem Handy startet.
