@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** Test AP06 und AP07 durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP06 und AP07 sind auf `main`. Test AP05 steht aus. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
+- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP03 bis AP07 sind auf `main`. Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05), Export und Akku (AP06/AP07, siehe unten).
 - **Test AP06/AP07 für Simon:**
   1. Simulator-Fahrt einige Minuten, beenden. Menü → „Fahrten“: Eintrag mit Datum, km, Fahrzeit, Ø W. „Teilen (FIT)“ → Datei z. B. in Google Drive ablegen und auf strava.com/upload/select hochladen. Löschen fragt nach.
   2. Während der Fahrt: Display bleibt an und wird nach 8 s dunkel; Berühren, Runde oder Pause machen es hell. Ganz links die Sparansicht (schwarz, 3 Felder). Ist die Dunkelstufe (`DIM_BRIGHTNESS` = 0,01) draußen zu dunkel oder zu hell?
@@ -33,7 +33,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 - **Merkposten Aufzeichnung (AP02):**
   - Bedienereignisse (Pause, Runde …) mit ihrer echten Zeit protokollieren. Sie liegen zwischen zwei Datenpunkten. Liegt ein Ereignis auf derselben ms wie ein Datenpunkt, verarbeitet `RideComputer.compute` das Ereignis zuerst (nur Stop danach).
   - Der Simulator (`Simulator.generate()`) ist die Datenquelle für den Emulator. Er erzeugt ca. 47 min Beispielfahrt mit Aussetzern.
-  - `RecordingService` meldet Datenpunkte an `RecordingService.status` und schreibt sie über `RideLogFile` nach `files/rides/current.log` (Format: `core/RideLog`). Beim Beenden wird daraus `rides/<Startzeit>.log`. Bedienereignisse kommen als Intent-Aktionen (`RecordingService.pause/resume/lap/stop`) und tragen die Systemzeit. GPS-Datenpunkte tragen ebenfalls die Systemzeit beim Empfang (eine Uhr für alles). Live-Werte rechnet ein `RideComputer` im Dienst; nach Fortsetzen über `RideComputer.replay`. Bedienung in `RecordingPanel`, bis AP05 die Datenseiten bringt.
+  - `RecordingService` meldet Datenpunkte an `RecordingService.status` und schreibt sie über `RideLogFile` nach `files/rides/current.log` (Format: `core/RideLog`). Beim Beenden wird daraus `rides/<Startzeit>.log`. Bedienereignisse kommen als Intent-Aktionen (`RecordingService.pause/resume/lap/stop`) und tragen die Systemzeit. GPS-Datenpunkte tragen ebenfalls die Systemzeit beim Empfang (eine Uhr für alles). Live-Werte rechnet ein `RideComputer` im Dienst; nach Fortsetzen über `RideComputer.replay`. Die Bedienung (`RecordingPanel`) steht seit AP05 auf der letzten Datenseite (Menü).
   - Die Strecke vom Start bis zum ersten GPS-Fix fehlt, die Fahrzeit zählt aber ab Start. Bei 2 h Fahrt liegt der Fehler unter 0,02 %.
 
 ## Stufe 1: Grundfunktion (M1)
@@ -159,10 +159,9 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Ideen für später
 
-- Tempo aus dem Radsensor (0x2A5B, Raddaten) mit einstellbarem Radumfang. Die Daten werden schon gelesen, aber nicht genutzt; Tempo kommt bisher nur vom GPS.
+Nur sammeln, nicht bauen:
 
+- Tempo aus dem Radsensor (0x2A5B, Raddaten) mit einstellbarem Radumfang. Die Daten werden schon gelesen, aber nicht genutzt; Tempo kommt bisher nur vom GPS.
 - Nach einem Absturz startet die Aufzeichnung erst, wenn Simon die App öffnet (`START_NOT_STICKY`, weil Android 14+ Standortdienste nur aus der sichtbaren App erlaubt). Prüfen, ob ein automatischer Neustart ohne Bedienung möglich ist.
 - Handytemperatur mit dem Akkustand protokollieren (Risiko „Handy drosselt bei Hitze“, Kapitel 7). Steht im selben Android-Signal.
 - Schreiben und `fsync` laufen auf dem Hauptthread. Falls die Oberfläche ruckelt, auf einen eigenen Thread verlegen.
-
-Nur sammeln, nicht bauen:
