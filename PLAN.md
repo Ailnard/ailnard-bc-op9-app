@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP04 (erst nach Simons Test von AP03)
+- **Nächster Schritt:** AP04, Schritt 2. AP03 ist auf `main` (`v1.0.16`), Test der Wiederverbindung durch Simon steht aus.
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Sensoren (AP03):**
@@ -51,8 +51,8 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** SEN-1 bis SEN-3 · **Test Simon:** Gurt abnehmen, 1 Minute warten, wieder anlegen.
 
-### [ ] AP04 Leistung und Trittfrequenz (M)
-1. [ ] Leistungsdaten auswerten, einschließlich optionaler Felder
+### [~] AP04 Leistung und Trittfrequenz (M)
+1. [x] Leistungsdaten auswerten, einschließlich optionaler Felder (`core/CyclingPowerParser`)
 2. [ ] Trittfrequenz aus Kurbeldaten, Überlauf und Stillstand
 3. [ ] Nullpunktabgleich, Batteriestand, Tempo-/Trittfrequenzsensor
 
