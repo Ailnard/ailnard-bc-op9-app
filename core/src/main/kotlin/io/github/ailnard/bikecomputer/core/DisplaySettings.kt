@@ -16,6 +16,8 @@ data class DisplaySettings(
     val saverFields: List<DataField> = DEFAULT_SAVER_FIELDS,
     /** Abdunkeln nach so vielen Sekunden ohne Ereignis, 0 = nie (AKK-3). */
     val dimAfterS: Int = 8,
+    /** Karte nach Norden statt in Fahrtrichtung (KAR-2). */
+    val mapNorthUp: Boolean = false,
 ) {
     val powerZones: ZoneModel? get() = ftp?.let { ZoneModel(it, powerBounds) }
     val heartRateZones: ZoneModel? get() = maxHeartRate?.let { ZoneModel(it, heartRateBounds) }
@@ -29,6 +31,7 @@ data class DisplaySettings(
         if (sunDesign) appendLine("sun=1")
         appendLine("saver=" + saverFields.joinToString(",") { it.name })
         appendLine("dim=$dimAfterS")
+        if (mapNorthUp) appendLine("mapnorth=1")
         for (p in pages) appendLine("page=" + p.joinToString(",") { it.name })
     }
 
@@ -74,6 +77,7 @@ data class DisplaySettings(
                     "sun" -> s = s.copy(sunDesign = value.trim() == "1")
                     "page" -> parsePage(value)?.let { if (pages.size < MAX_PAGES) pages += it }
                     "saver" -> parsePage(value)?.takeIf { it.size in SAVER_FIELD_COUNT }?.let { s = s.copy(saverFields = it) }
+                    "mapnorth" -> s = s.copy(mapNorthUp = value.trim() == "1")
                     "dim" -> value.trim().toIntOrNull()?.takeIf { it in DIM_RANGE }?.let { s = s.copy(dimAfterS = it) }
                 }
             }

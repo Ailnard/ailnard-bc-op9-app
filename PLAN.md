@@ -108,7 +108,9 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
    - 1a. [T] MapLibre einbinden, Kartenseite zeigt eine kleine PMTiles-Testdatei ohne Netz, noch ohne Beschriftung (`map/MapScreen.kt`, `map/MapFiles.kt`, Menü „Karte (Test)“; Testkarte Florenz 1,7 MB in `assets/karte`, Skripte in `tools/karte`)
    - 1b. [T] Lokale Schriften und Beschriftungen (Noto Sans und Symbole aus `protomaps/basemaps-assets` unter `assets/karte`, deutsche Namen, Lizenzen in `assets/karte/LIZENZEN.txt`)
 2. [T] Anleitung für den Regionsauszug in `docs/karten.md`, Import in die App (Knopf „Karte importieren“ auf der Kartenseite; Prüfung mit `core/PmTilesHeader`; Kopie nach `files/maps/karte-<Zeit>.pmtiles`)
-3. [ ] Position, Ausrichtung, dunkles und helles Design, OSM-Hinweis
+3. [ ] Position, Ausrichtung, dunkles und helles Design, OSM-Hinweis, geteilt in:
+   - 3a. [x] `core`: Fahrtrichtung aus aufeinanderfolgenden Positionen, Einstellung „Karte nach Norden“ im Speicherformat (`core/HeadingTracker`, neue Richtung erst nach 10 m; `DisplaySettings.mapNorthUp`)
+   - 3b. [ ] Kartenseite beim Wischen vor dem Menü: Position im unteren Drittel, Norden oder Fahrtrichtung, helles Design mit dem Sonnendesign, OSM-Hinweis
 
 **Deckt ab:** KAR-1, KAR-2, AKK-4
 
