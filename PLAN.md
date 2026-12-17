@@ -70,7 +70,9 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 1. [ ] Felder und Seiten mit schwarzem Design, geteilt in:
    - 1a. [x] `core`: Feldkatalog mit Formatierung (fehlend = „–“), Zonen aus FTP/Maximalpuls, Steigung im `RideComputer` (`core/DataField`, `core/Zones`; Leistungszone aus 3-s-Leistung)
    - 1b. [T] Oberfläche: Seiten wischen, Raster mit 1 bis 8 Feldern, Ziffern ≥ 15 mm bei 4 Feldern, Zonen mit Farbe und Zahl, höchstens 1 Neuzeichnung pro Sekunde, feste Standardseiten (`pages/DataPages.kt`; letzte Seite = bisheriges Menü)
-2. [ ] Seiten belegen, FTP, Maximalpuls und Zonen einstellen
+2. [ ] Seiten belegen, FTP, Maximalpuls und Zonen einstellen, geteilt in:
+   - 2a. [x] `core`: Anzeige-Einstellungen (Seiten, FTP, Maximalpuls, Zonengrenzen) mit Prüfung und Speicherformat (`core/DisplaySettings`)
+   - 2b. [ ] Einstellungsseite in der App, gespeichert in SharedPreferences, Datenseiten nutzen sie
 3. [ ] Sonnendesign, Sperre
 
 **Deckt ab:** ANZ-1 bis ANZ-6, AKK-1 · **Test Simon:** Ablesbarkeit draußen am Lenker.
