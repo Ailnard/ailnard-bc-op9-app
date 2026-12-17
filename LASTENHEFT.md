@@ -113,7 +113,7 @@ ANT+, iOS, Play-Store-Veröffentlichung, automatischer Strava-Upload, Live-Segme
 - **Module:** `core` (reines Kotlin ohne Android: Datenmodell, Berechnungen, Parser, Training, Navigation), `app` (Android, Dienst, Bluetooth, Oberfläche). Alles, was sich ohne Handy testen lässt, gehört in `core`.
 - **Simulator:** Eine abspielbare Fahrt (GPS, Puls, Leistung, Aussetzer) ersetzt echte Sensoren in Tests und im Emulator. Wird zuerst gebaut.
 - **Aufzeichnung:** Anhängendes Protokoll auf dem Speicher. Die FIT-Datei entsteht erst beim Beenden daraus.
-- **FIT:** offizielles FIT Java SDK von Garmin, Lizenz vor Einbindung prüfen.
+- **FIT:** eigener Schreiber in `core` (`FitExport`). Das offizielle FIT Java SDK von Garmin darf laut Lizenz nicht weitergegeben werden und steckt deshalb nicht in der öffentlichen APK. Es dient nur in den Tests dazu, jede erzeugte Datei zurückzulesen und zu prüfen.
 - **Karte:** MapLibre Native für Android ab 11.7, lokale PMTiles-Datei (`pmtiles://file://…`). Alle Kartendaten in **einer** Datei. Quelle: OpenStreetMap-Auszug, zunächst Oberbayern und Schwaben **[ANNAHME]**. Der Hinweis „© OpenStreetMap-Mitwirkende“ ist sichtbar.
 - **Routing:** BRouter (MIT-Lizenz). Zuerst die Dienst-Schnittstelle der installierten BRouter-App nutzen, nur bei Problemen als Bibliothek einbinden.
 - **Bibliotheken:** Jede neue Abhängigkeit in `docs/entscheidungen.md` mit einem Satz begründen.

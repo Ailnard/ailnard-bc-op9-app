@@ -16,7 +16,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Export und Akku (AP06, AP07):**
-  - FIT-Datei mit eigenem Schreiber (`core/FitExport`), das Garmin-SDK nur in den Tests (Lizenz, `docs/entscheidungen.md`). Abweichung von Lastenheft Kapitel 5, Zustimmung durch Simon offen.
+  - FIT-Datei mit eigenem Schreiber (`core/FitExport`), das Garmin-SDK nur in den Tests (Lizenz, `docs/entscheidungen.md`). Von Simon so entschieden, Lastenheft Kapitel 5 angepasst.
   - Je Fahrt in `files/rides/`: `<Start>.log`, `.fit`, `.summary`. FIT und Kurzfassung entstehen beim Beenden im Hintergrund, fehlende baut die Liste nach. Ältere Fahrten ohne FIT bekommen so beim Teilen eine.
   - Akku: Android meldet nur ganze Prozent. %/h zählt zwischen erstem und letztem Wechsel, braucht mindestens 10 min dazwischen und kein Laden. Bei kurzen Fahrten steht „–“.
   - Abdunkeln nur auf den Datenseiten während der Fahrt. Im Menü gelten Systemhelligkeit und Bildschirm-Timeout. Hell = Systemhelligkeit (auch automatisch).
