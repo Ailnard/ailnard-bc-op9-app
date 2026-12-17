@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP08 (Karte) ist fertig auf dem Zweig `claude/happy-hypatia-un392c`, noch nicht auf `main`: Simon entscheidet, ob es vor M1 auf `main` darf. AP03 bis AP07 sind auf `main`. Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05), Export und Akku (AP06/AP07, siehe unten), Karte (AP08, siehe unten).
+- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP03 bis AP08 sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05), Export und Akku (AP06/AP07, siehe unten), Karte (AP08, siehe unten).
 - **Test AP08 für Simon:**
   1. Flugmodus an. Menü → „Karte“: Testkarte Florenz mit Straßen, Gebäuden, Wasser und deutschen Namen. Verschieben und Zoomen gehen.
   2. Regionsauszug nach `docs/karten.md` am PC erstellen, aufs Handy kopieren, „Karte importieren“. Danach zeigt die Karte die Region; Größe und Zoomstufen stehen unten links.
