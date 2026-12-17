@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP05 (erst nach Simons Test von AP03 und AP04). AP03 ist auf `main` (`v1.0.16`), Test der Wiederverbindung durch Simon steht aus.
+- **Nächster Schritt:** AP05 (erst nach Simons Test von AP03 und AP04). AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Sensoren (AP03):**
