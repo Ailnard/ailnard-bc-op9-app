@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.ailnard.bikecomputer.core.RideState
 import io.github.ailnard.bikecomputer.core.RideStats
+import io.github.ailnard.bikecomputer.core.SensorType
 import java.util.Locale
 
 private val PERMISSIONS = arrayOf(
@@ -76,13 +77,15 @@ fun RecordingPanel() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         status.stats?.let { RideValues(it, status.simulated) }
         if (status.running) {
-            // Puls nur aus dem letzten Datenpunkt: fehlt er, steht „--“ (SEN-3).
-            val link = when (status.heartRateConnected) {
-                true -> ""
-                false -> " (Gurt getrennt)"
-                null -> " (kein Gurt gekoppelt)"
-            }
-            Text("Puls: ${status.last?.heartRate ?: "--"} /min$link", style = MaterialTheme.typography.titleMedium)
+            // Werte nur aus dem letzten Datenpunkt: fehlt einer, steht „--“ (SEN-3).
+            val last = status.last
+            SensorLine("Puls", "${last?.heartRate ?: "--"} /min", status.sensorLinks[SensorType.HEART_RATE])
+            val balance = last?.leftBalancePercent?.let {
+                String.format(Locale.GERMANY, " · L %.0f / R %.0f", it, 100 - it)
+            } ?: ""
+            SensorLine("Leistung", "${last?.power ?: "--"} W$balance", status.sensorLinks[SensorType.POWER])
+            val cadenceLink = status.sensorLinks[SensorType.SPEED_CADENCE] ?: status.sensorLinks[SensorType.POWER]
+            SensorLine("Trittfrequenz", "${last?.cadence ?: "--"} /min", cadenceLink)
         }
         Spacer(Modifier.height(16.dp))
         when {
@@ -112,6 +115,17 @@ fun RecordingPanel() {
             Text("Ohne Standortberechtigung keine Aufzeichnung.", color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** Messwertzeile; [link] `false`: Sensor getrennt, `null`: keiner gekoppelt. */
+@Composable
+private fun SensorLine(label: String, value: String, link: Boolean?) {
+    val suffix = when (link) {
+        true -> ""
+        false -> " (getrennt)"
+        null -> ""
+    }
+    Text("$label: $value$suffix", style = MaterialTheme.typography.titleMedium)
 }
 
 @Composable

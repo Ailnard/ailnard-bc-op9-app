@@ -9,12 +9,20 @@ object BleUuids {
     val HEART_RATE_SERVICE: UUID = short(0x180D)
     val HEART_RATE_MEASUREMENT: UUID = short(0x2A37)
 
+    val CYCLING_POWER_SERVICE: UUID = short(0x1818)
+    val CYCLING_POWER_MEASUREMENT: UUID = short(0x2A63)
+    val CSC_SERVICE: UUID = short(0x1816)
+    val CSC_MEASUREMENT: UUID = short(0x2A5B)
+
     /** Descriptor zum Einschalten der Benachrichtigungen (Client Characteristic Configuration). */
     val CCCD: UUID = short(0x2902)
 }
 
-enum class SensorType(val label: String, val service: UUID) {
-    HEART_RATE("Puls", BleUuids.HEART_RATE_SERVICE),
+/** Reihenfolge zählt: Meldet ein Sensor mehrere Dienste, gilt der erste passende Typ. */
+enum class SensorType(val label: String, val service: UUID, val measurement: UUID) {
+    HEART_RATE("Puls", BleUuids.HEART_RATE_SERVICE, BleUuids.HEART_RATE_MEASUREMENT),
+    POWER("Leistung", BleUuids.CYCLING_POWER_SERVICE, BleUuids.CYCLING_POWER_MEASUREMENT),
+    SPEED_CADENCE("Tempo/Trittfrequenz", BleUuids.CSC_SERVICE, BleUuids.CSC_MEASUREMENT),
 }
 
 /** Ein gekoppelter Sensor (SEN-1). [name] kann Simon frei vergeben. */

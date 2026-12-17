@@ -26,8 +26,20 @@ class RideLogTest {
     fun missingValuesStayNullAndZeroStaysZero() {
         val s = Sample(timeMs = 5, lat = 48.1, lon = 11.5, power = 0, heartRate = null)
         val line = RideLog.encode(s)
-        assertEquals("S;5;48.1;11.5;;;;;;0;", line)
+        assertEquals("S;5;48.1;11.5;;;;;;0;;", line)
         assertEquals(s, RideLog.decode(line))
+    }
+
+    @Test
+    fun balanceRoundTrip() {
+        val s = Sample(timeMs = 5, power = 200, leftBalancePercent = 49.5)
+        assertEquals(s, RideLog.decode(RideLog.encode(s)))
+    }
+
+    @Test
+    fun linesWithoutBalanceFieldStillRead() {
+        // Format vor AP04: 11 Felder
+        assertEquals(Sample(timeMs = 5, lat = 48.1, lon = 11.5, power = 0), RideLog.decode("S;5;48.1;11.5;;;;;;0;"))
     }
 
     @Test

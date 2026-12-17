@@ -25,6 +25,8 @@ data class Sample(
     val power: Int? = null,
     /** Trittfrequenz in 1/min. */
     val cadence: Int? = null,
+    /** Anteil des linken Beins an der Leistung in %, nur bei Leistungsmessern mit Links/Rechts (SEN-6). */
+    val leftBalancePercent: Double? = null,
 ) {
     val hasPosition: Boolean get() = lat != null && lon != null
 }

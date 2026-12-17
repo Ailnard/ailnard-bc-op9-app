@@ -7,10 +7,11 @@ package io.github.ailnard.bikecomputer.core
  * geschriebene Zeile beschädigt:
  * ```
  * V;1
- * S;<timeMs>;<lat>;<lon>;<gpsAccuracyM>;<speedMps>;<gpsAltitudeM>;<baroAltitudeM>;<heartRate>;<power>;<cadence>
+ * S;<timeMs>;<lat>;<lon>;<gpsAccuracyM>;<speedMps>;<gpsAltitudeM>;<baroAltitudeM>;<heartRate>;<power>;<cadence>;<leftBalancePercent>
  * E;<timeMs>;START|PAUSE|RESUME|LAP|STOP
  * ```
- * Fehlende Werte sind leere Felder (nie 0). Zahlen ohne Gebietsschema („.“ als Dezimalzeichen).
+ * Fehlende Werte sind leere Felder (nie 0). Zeilen ohne das letzte Feld
+ * (Protokolle vor AP04) werden weiter gelesen. Zahlen ohne Gebietsschema („.“ als Dezimalzeichen).
  */
 object RideLog {
     const val HEADER = "V;1"
@@ -18,6 +19,7 @@ object RideLog {
     fun encode(sample: Sample): String = listOf(
         "S", sample.timeMs, sample.lat, sample.lon, sample.gpsAccuracyM, sample.speedMps,
         sample.gpsAltitudeM, sample.baroAltitudeM, sample.heartRate, sample.power, sample.cadence,
+        sample.leftBalancePercent,
     ).joinToString(";") { it?.toString() ?: "" }
 
     fun encode(event: RideEvent): String {
@@ -42,7 +44,7 @@ object RideLog {
     }
 
     private fun decodeSample(f: List<String>): Sample? {
-        if (f.size != 11) return null
+        if (f.size != 11 && f.size != 12) return null
         val time = f[1].toLongOrNull() ?: return null
         // Ein Feld, das nicht leer, aber unlesbar ist, macht die Zeile ungültig (abgeschnitten).
         fun d(i: Int): Result<Double?> = if (f[i].isEmpty()) Result.success(null)
@@ -56,6 +58,7 @@ object RideLog {
                 gpsAccuracyM = d(4).getOrThrow(), speedMps = d(5).getOrThrow(),
                 gpsAltitudeM = d(6).getOrThrow(), baroAltitudeM = d(7).getOrThrow(),
                 heartRate = n(8).getOrThrow(), power = n(9).getOrThrow(), cadence = n(10).getOrThrow(),
+                leftBalancePercent = if (f.size == 12) d(11).getOrThrow() else null,
             )
         }.getOrNull()
     }

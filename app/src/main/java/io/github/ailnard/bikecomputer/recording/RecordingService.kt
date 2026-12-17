@@ -24,6 +24,9 @@ import io.github.ailnard.bikecomputer.core.RideEvent
 import io.github.ailnard.bikecomputer.core.RideLog
 import io.github.ailnard.bikecomputer.core.RideStats
 import io.github.ailnard.bikecomputer.core.Sample
+import io.github.ailnard.bikecomputer.core.SensorType
+import io.github.ailnard.bikecomputer.core.CyclingPowerMeasurement
+import io.github.ailnard.bikecomputer.core.HeartRateMeasurement
 import io.github.ailnard.bikecomputer.core.Simulator
 import io.github.ailnard.bikecomputer.sensors.SensorConnections
 import io.github.ailnard.bikecomputer.sensors.SensorStore
@@ -45,8 +48,8 @@ data class RecordingStatus(
     val last: Sample? = null,
     /** Fahrtwerte, aktualisiert mit jedem Datenpunkt und jedem Bedienereignis. */
     val stats: RideStats? = null,
-    /** Pulsgurt verbunden? `null`, wenn keiner gekoppelt ist. */
-    val heartRateConnected: Boolean? = null,
+    /** Je gekoppeltem Sensortyp: verbunden? Typen ohne gekoppelten Sensor fehlen. */
+    val sensorLinks: Map<SensorType, Boolean> = emptyMap(),
 )
 
 /**
@@ -103,11 +106,50 @@ class RecordingService : Service() {
     private var computer = RideComputer()
     private val locationListener = LocationListener { loc ->
         val sample = loc.toSample()
-        onSample(sample.copy(heartRate = heartRate.get(sample.timeMs)))
+        onSample(withSensors(sample, simulated = false))
     }
 
-    /** Letzter Puls vom Gurt; verfällt nach 3 s (SEN-3). */
+    // Letzte Sensorwerte; jeder verfällt nach 3 s (SEN-3).
     private val heartRate = FreshValue<Int>()
+    private val power = FreshValue<Int>()
+    private val leftBalance = FreshValue<Double>()
+    private val cadenceOwnSensor = FreshValue<Int>()
+    private val cadencePowerMeter = FreshValue<Int>()
+
+    /**
+     * Sensorwerte in den Datenpunkt. Trittfrequenz vom eigenen Sensor hat Vorrang vor
+     * der des Leistungsmessers (SEN-4). Im Simulator ersetzen echte Sensoren nur, was sie liefern.
+     */
+    private fun withSensors(sample: Sample, simulated: Boolean): Sample {
+        val t = sample.timeMs
+        val hr = heartRate.get(t)
+        val p = power.get(t)
+        val cad = cadenceOwnSensor.get(t) ?: cadencePowerMeter.get(t)
+        val bal = leftBalance.get(t)
+        return if (simulated) {
+            sample.copy(
+                heartRate = hr ?: sample.heartRate,
+                power = p ?: sample.power,
+                cadence = cad ?: sample.cadence,
+                leftBalancePercent = bal ?: sample.leftBalancePercent,
+            )
+        } else {
+            sample.copy(heartRate = hr, power = p, cadence = cad, leftBalancePercent = bal)
+        }
+    }
+
+    private val sensorListener = object : SensorConnections.Listener {
+        override fun onHeartRate(m: HeartRateMeasurement) = heartRate.set(m.bpm, System.currentTimeMillis())
+
+        override fun onPower(m: CyclingPowerMeasurement, cadence: Int?) {
+            val now = System.currentTimeMillis()
+            power.set(m.power, now)
+            leftBalance.set(m.leftBalancePercent, now)
+            if (m.crank != null) cadencePowerMeter.set(cadence, now)
+        }
+
+        override fun onCadence(cadence: Int?) = cadenceOwnSensor.set(cadence, System.currentTimeMillis())
+    }
     private var sensors: SensorConnections? = null
     private var sensorJob: Job? = null
 
@@ -204,11 +246,14 @@ class RecordingService : Service() {
     private fun startSensors() {
         SensorStore.load(this)
         val known = SensorStore.sensors.value
-        val conn = SensorConnections(this) { m -> heartRate.set(m.bpm, System.currentTimeMillis()) }
+        val conn = SensorConnections(this, sensorListener)
         sensors = conn
         if (known.isEmpty()) return
         sensorJob = scope.launch {
-            conn.connected.collect { set -> _status.value = _status.value.copy(heartRateConnected = set.isNotEmpty()) }
+            conn.connected.collect { set ->
+                val links = known.groupBy { it.type }.mapValues { (_, list) -> list.any { it.address in set } }
+                _status.value = _status.value.copy(sensorLinks = links)
+            }
         }
         conn.start(known)
     }
@@ -218,7 +263,8 @@ class RecordingService : Service() {
         sensorJob = null
         sensors?.stop()
         sensors = null
-        heartRate.clear()
+        listOf(heartRate, power, cadenceOwnSensor, cadencePowerMeter).forEach { it.clear() }
+        leftBalance.clear()
         simulatorJob?.cancel()
         simulatorJob = null
         getSystemService(LocationManager::class.java).removeUpdates(locationListener)
@@ -258,8 +304,8 @@ class RecordingService : Service() {
             for (sample in ride.samples) {
                 val wait = sample.timeMs - System.currentTimeMillis()
                 if (wait > 0) delay(wait)
-                // Ein echter Pulsgurt ersetzt den simulierten Puls (Gurt drinnen testbar).
-                onSample(sample.copy(heartRate = heartRate.get(sample.timeMs) ?: sample.heartRate))
+                // Echte Sensoren ersetzen die simulierten Werte (drinnen testbar).
+                onSample(withSensors(sample, simulated = true))
             }
         }
     }

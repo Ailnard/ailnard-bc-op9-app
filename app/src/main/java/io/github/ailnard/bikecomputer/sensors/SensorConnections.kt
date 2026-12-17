@@ -16,6 +16,10 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.github.ailnard.bikecomputer.core.BleUuids
+import io.github.ailnard.bikecomputer.core.CadenceCalculator
+import io.github.ailnard.bikecomputer.core.CscParser
+import io.github.ailnard.bikecomputer.core.CyclingPowerMeasurement
+import io.github.ailnard.bikecomputer.core.CyclingPowerParser
 import io.github.ailnard.bikecomputer.core.HeartRateMeasurement
 import io.github.ailnard.bikecomputer.core.HeartRateParser
 import io.github.ailnard.bikecomputer.core.KnownSensor
@@ -27,8 +31,10 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * Verbindungen zu den gekoppelten Sensoren während der Aufzeichnung.
  *
- * Schaltet beim Pulsgurt die Benachrichtigungen für 0x2A37 ein und meldet jede
- * Messung über [onHeartRate] auf dem Hauptthread.
+ * Schaltet je nach Sensortyp die Benachrichtigungen für die Messwert-Charakteristik
+ * ein (Puls 0x2A37, Leistung 0x2A63, Tempo/Trittfrequenz 0x2A5B) und meldet jede
+ * Messung an [listener] auf dem Hauptthread. Die Trittfrequenz wird hier aus den
+ * Kurbeldaten berechnet, je Sensor mit eigenem [CadenceCalculator].
  *
  * Wiederverbindung (SEN-2): Bricht eine Verbindung ab, wird sie geschlossen und mit
  * `autoConnect = true` neu aufgebaut. Android wartet dann selbst, bis der Sensor
@@ -38,8 +44,19 @@ import kotlinx.coroutines.flow.StateFlow
 @SuppressLint("MissingPermission") // start() prüft BLUETOOTH_CONNECT.
 class SensorConnections(
     private val context: Context,
-    private val onHeartRate: (HeartRateMeasurement) -> Unit,
+    private val listener: Listener,
 ) {
+    /** Alle Aufrufe kommen auf dem Hauptthread. */
+    interface Listener {
+        fun onHeartRate(m: HeartRateMeasurement)
+
+        /** [cadence] aus den Kurbeldaten des Leistungsmessers, `null` wenn er keine sendet. */
+        fun onPower(m: CyclingPowerMeasurement, cadence: Int?)
+
+        /** Trittfrequenz vom eigenen Trittfrequenzsensor. */
+        fun onCadence(cadence: Int?)
+    }
+
     companion object {
         private const val TAG = "SensorConnections"
     }
@@ -48,6 +65,8 @@ class SensorConnections(
     private val gatts = mutableMapOf<String, BluetoothGatt>()
     private val backoffs = mutableMapOf<String, ReconnectBackoff>()
     private var running = false
+    private val types = mutableMapOf<String, SensorType>()
+    private val cadences = mutableMapOf<String, CadenceCalculator>()
 
     /** Adressen der Sensoren, die gerade Daten liefern können. */
     private val _connected = MutableStateFlow<Set<String>>(emptySet())
@@ -60,7 +79,10 @@ class SensorConnections(
         }
         running = true
         // Erster Versuch direkt (schnell, wenn der Sensor schon wach ist), danach automatisch.
-        for (s in sensors.filter { it.type == SensorType.HEART_RATE }) connect(s.address, autoConnect = false)
+        for (s in sensors) {
+            types[s.address] = s.type
+            connect(s.address, autoConnect = false)
+        }
     }
 
     fun stop() {
@@ -69,6 +91,7 @@ class SensorConnections(
         gatts.values.forEach { runCatching { it.disconnect(); it.close() } }
         gatts.clear()
         backoffs.clear()
+        cadences.clear()
         _connected.value = emptySet()
     }
 
@@ -104,6 +127,7 @@ class SensorConnections(
     private fun onReady(address: String) {
         if (!running) return
         backoffs[address]?.onConnected()
+        cadences[address]?.reset() // Zählerstände von vor dem Abbruch gelten nicht mehr
         _connected.value = _connected.value + address
     }
 
@@ -119,9 +143,10 @@ class SensorConnections(
         }
 
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
-            val ch = gatt.getService(BleUuids.HEART_RATE_SERVICE)?.getCharacteristic(BleUuids.HEART_RATE_MEASUREMENT)
+            val type = types[gatt.device.address] ?: return
+            val ch = gatt.getService(type.service)?.getCharacteristic(type.measurement)
             if (status != BluetoothGatt.GATT_SUCCESS || ch == null) {
-                Log.w(TAG, "Pulsdienst nicht gefunden bei ${gatt.device.address} (Status $status)")
+                Log.w(TAG, "Dienst ${type.label} nicht gefunden bei ${gatt.device.address} (Status $status)")
                 return
             }
             gatt.setCharacteristicNotification(ch, true)
@@ -145,7 +170,7 @@ class SensorConnections(
 
         // Ab Android 13 kommt diese Variante mit den Bytes als Parameter.
         override fun onCharacteristicChanged(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic, value: ByteArray) {
-            handle(ch, value)
+            handle(gatt.device.address, ch, value)
         }
 
         // Android 12: alte Variante. Ab 13 ignoriert, damit kein Wert doppelt ankommt.
@@ -153,13 +178,28 @@ class SensorConnections(
         override fun onCharacteristicChanged(gatt: BluetoothGatt, ch: BluetoothGattCharacteristic) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
             @Suppress("DEPRECATION")
-            ch.value?.let { handle(ch, it) }
+            ch.value?.let { handle(gatt.device.address, ch, it) }
         }
     }
 
-    private fun handle(ch: BluetoothGattCharacteristic, value: ByteArray) {
-        if (ch.uuid != BleUuids.HEART_RATE_MEASUREMENT) return
-        val m = HeartRateParser.parse(value) ?: return
-        main.post { onHeartRate(m) }
+    /** Kommt auf einem Bluetooth-Thread an; ausgewertet wird auf dem Hauptthread. */
+    private fun handle(address: String, ch: BluetoothGattCharacteristic, value: ByteArray) {
+        val uuid = ch.uuid
+        val bytes = value.copyOf()
+        main.post {
+            if (!running) return@post
+            val now = System.currentTimeMillis()
+            when (uuid) {
+                BleUuids.HEART_RATE_MEASUREMENT -> HeartRateParser.parse(bytes)?.let { listener.onHeartRate(it) }
+                BleUuids.CYCLING_POWER_MEASUREMENT -> CyclingPowerParser.parse(bytes)?.let { m ->
+                    listener.onPower(m, m.crank?.let { cadenceOf(address).update(it, now) })
+                }
+                BleUuids.CSC_MEASUREMENT -> CscParser.parse(bytes)?.crank?.let { crank ->
+                    listener.onCadence(cadenceOf(address).update(crank, now))
+                }
+            }
+        }
     }
+
+    private fun cadenceOf(address: String) = cadences.getOrPut(address) { CadenceCalculator() }
 }
