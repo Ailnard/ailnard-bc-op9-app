@@ -1,7 +1,18 @@
 # ailnard-bc-op9-app
 
 Android-App für das OnePlus 9 Pro. Gebaut wird komplett in GitHub Actions:
-jeder Push auf `main` erzeugt eine signierte APK und ein GitHub Release.
+jeder Push auf `main` erzeugt ein GitHub Release und (sobald eingerichtet)
+ein Update im internen Testtrack von Google Play.
+
+## Varianten
+
+| Variante | Verteilung | Updates |
+|----------|------------|---------|
+| `github` | APK im GitHub Release (`op9-app.apk`) | eigener OTA-Mechanismus |
+| `play`   | App-Bundle (`op9-app-play.aab`) → Play, interner Test | Google Play |
+
+Die Play-Variante enthält keinen Update-Code und keine Installationsrechte,
+weil Google Play Apps verbietet, die sich an Play vorbei selbst aktualisieren.
 
 ## Neueste Version installieren
 
@@ -34,6 +45,15 @@ Unter **Settings → Secrets and variables → Actions** zwei Repository-Secrets
 
 Alle Releases müssen mit demselben Schlüssel signiert sein, sonst lässt Android
 kein Update über die installierte App zu. Den Keystore sicher aufbewahren.
+
+### Google Play (optional)
+
+| Name | Art | Inhalt |
+|------|-----|--------|
+| `PLAY_SERVICE_ACCOUNT_JSON` | Secret | JSON-Schlüssel eines Service-Accounts mit Zugriff auf die App |
+| `PLAY_RELEASE_STATUS` | Variable (optional) | `completed` (Standard) oder `draft` |
+
+Das allererste App-Bundle muss von Hand in der Play Console hochgeladen werden.
 
 ## Versionierung
 

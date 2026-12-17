@@ -15,6 +15,8 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -37,18 +39,31 @@ jobs:
           echo "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
           echo "SIGNING_STORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
 
-      - name: Build release APK
+      - name: Build GitHub APK and Play bundle
         env:
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: ./gradlew --no-daemon assembleRelease
+        run: ./gradlew --no-daemon assembleGithubRelease bundlePlayRelease
 
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="1.0.${GITHUB_RUN_NUMBER}"
-          cp app/build/outputs/apk/release/app-release.apk op9-app.apk
-          gh release create "v${VERSION}" op9-app.apk \
+          cp app/build/outputs/apk/github/release/app-github-release.apk op9-app.apk
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab op9-app-play.aab
+          gh release create "v${VERSION}" op9-app.apk op9-app-play.aab \
             --title "v${VERSION}" \
             --notes "$(git log -1 --pretty=%s)" \
             --latest
+
+      # Runs once the secret PLAY_SERVICE_ACCOUNT_JSON exists. The very first
+      # bundle has to be uploaded by hand in the Play Console.
+      - name: Upload to Google Play (internal testing)
+        if: env.HAS_PLAY_KEY == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.github.ailnard.op9app
+          releaseFiles: op9-app-play.aab
+          track: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}

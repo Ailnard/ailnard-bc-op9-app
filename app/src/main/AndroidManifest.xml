@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Lets the app install its own updates (user allows "install unknown apps" once). -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <!-- Android 12+: once this app installed itself, later updates may skip the confirm dialog. -->
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
-
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -21,13 +15,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-
-        <!-- Only the system installer (through our own PendingIntent) can reach this:
-             it is not exported, so other apps cannot fake an install result. -->
-        <activity-alias
-            android:name=".InstallStatus"
-            android:exported="false"
-            android:targetActivity=".MainActivity" />
     </application>
 
 </manifest>

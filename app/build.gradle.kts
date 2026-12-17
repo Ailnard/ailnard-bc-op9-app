@@ -15,12 +15,12 @@ val signingPassword = System.getenv("SIGNING_PASSWORD")
 
 android {
     namespace = "io.github.ailnard.op9app"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.ailnard.op9app"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
     }
@@ -34,6 +34,15 @@ android {
                 keyPassword = signingPassword
             }
         }
+    }
+
+    // github: sideload build with its own OTA updater (GitHub Releases).
+    // play:   Google Play build; Play delivers updates, so no self-update code
+    //         and no install permissions (required by Play policy).
+    flavorDimensions += "store"
+    productFlavors {
+        create("github") { dimension = "store" }
+        create("play") { dimension = "store" }
     }
 
     buildTypes {
