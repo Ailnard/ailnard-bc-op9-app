@@ -1,4 +1,4 @@
-package io.github.ailnard.op9app
+package io.github.ailnard.bikecomputer
 
 import android.app.PendingIntent
 import android.content.ComponentName
@@ -23,11 +23,11 @@ import java.net.URL
 object Updater {
     private const val REPO = "Ailnard/ailnard-bc-op9-app"
     private const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
-    const val ACTION_INSTALL_STATUS = "io.github.ailnard.op9app.INSTALL_STATUS"
+    const val ACTION_INSTALL_STATUS = "io.github.ailnard.bikecomputer.INSTALL_STATUS"
 
     /** The non-exported activity-alias the installer reports back to. */
     fun installStatusComponent(context: Context) =
-        ComponentName(context, "io.github.ailnard.op9app.InstallStatus")
+        ComponentName(context, "io.github.ailnard.bikecomputer.InstallStatus")
 
     data class Release(
         val versionCode: Int,

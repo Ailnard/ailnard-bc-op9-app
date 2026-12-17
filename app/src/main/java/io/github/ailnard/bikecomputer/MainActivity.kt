@@ -1,4 +1,4 @@
-package io.github.ailnard.op9app
+package io.github.ailnard.bikecomputer
 
 import android.content.Context
 import android.content.Intent

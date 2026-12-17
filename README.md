@@ -1,6 +1,6 @@
 # ailnard-bc-op9-app
 
-Android-App für das OnePlus 9 Pro. Gebaut wird komplett in GitHub Actions:
+Ailnard Bikecomputer – Android-App für das OnePlus 9 Pro (Paket `io.github.ailnard.bikecomputer`). Gebaut wird komplett in GitHub Actions:
 jeder Push auf `main` erzeugt ein GitHub Release und (sobald eingerichtet)
 ein Update im internen Testtrack von Google Play.
 

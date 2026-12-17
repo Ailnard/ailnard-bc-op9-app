@@ -14,11 +14,11 @@ val signingStoreFile = System.getenv("SIGNING_STORE_FILE")
 val signingPassword = System.getenv("SIGNING_PASSWORD")
 
 android {
-    namespace = "io.github.ailnard.op9app"
+    namespace = "io.github.ailnard.bikecomputer"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.ailnard.op9app"
+        applicationId = "io.github.ailnard.bikecomputer"
         minSdk = 26
         targetSdk = 36
         versionCode = buildNumber
