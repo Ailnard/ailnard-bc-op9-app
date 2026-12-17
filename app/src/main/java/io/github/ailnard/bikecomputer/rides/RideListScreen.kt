@@ -109,6 +109,10 @@ private fun RideRow(entry: RideArchive.Entry, onShare: () -> Unit, onDelete: () 
                 (s.avgPower?.let { "Ø ${it.roundToInt()} W" } ?: "Ø – W"),
             style = MaterialTheme.typography.bodyLarge,
         )
+        Text(
+            "Akku: " + (s.batteryPercentPerHour?.let { "%.1f %%/h".format(Locale.GERMANY, it) } ?: "– (zu kurz oder geladen)"),
+            style = MaterialTheme.typography.bodyMedium,
+        )
         Row {
             TextButton(onClick = onShare) { Text("Teilen (FIT)") }
             TextButton(onClick = onDelete) { Text("Löschen") }

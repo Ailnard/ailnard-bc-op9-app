@@ -9,6 +9,7 @@ package io.github.ailnard.bikecomputer.core
  * V;1
  * S;<timeMs>;<lat>;<lon>;<gpsAccuracyM>;<speedMps>;<gpsAltitudeM>;<baroAltitudeM>;<heartRate>;<power>;<cadence>;<leftBalancePercent>
  * E;<timeMs>;START|PAUSE|RESUME|LAP|STOP
+ * B;<timeMs>;<akkuProzent>;<lädt 0|1>
  * ```
  * Fehlende Werte sind leere Felder (nie 0). Zeilen ohne das letzte Feld
  * (Protokolle vor AP04) werden weiter gelesen. Zahlen ohne Gebietsschema („.“ als Dezimalzeichen).
@@ -33,12 +34,15 @@ object RideLog {
         return "E;${event.timeMs};$name"
     }
 
-    /** Eine Zeile lesen: [Sample], [RideEvent] oder `null` für Kopfzeile und beschädigte Zeilen. */
+    fun encode(b: BatteryReading): String = "B;${b.timeMs};${b.percent};${if (b.charging) 1 else 0}"
+
+    /** Eine Zeile lesen: [Sample], [RideEvent], [BatteryReading] oder `null` für Kopfzeile und beschädigte Zeilen. */
     fun decode(line: String): Any? {
         val f = line.trimEnd('\r').split(';')
         return when (f[0]) {
             "S" -> decodeSample(f)
             "E" -> decodeEvent(f)
+            "B" -> decodeBattery(f)
             else -> null
         }
     }
@@ -63,6 +67,14 @@ object RideLog {
         }.getOrNull()
     }
 
+    private fun decodeBattery(f: List<String>): BatteryReading? {
+        if (f.size != 4) return null
+        val t = f[1].toLongOrNull() ?: return null
+        val p = f[2].toIntOrNull()?.takeIf { it in 0..100 } ?: return null
+        val c = when (f[3]) { "0" -> false; "1" -> true; else -> return null }
+        return BatteryReading(t, p, c)
+    }
+
     private fun decodeEvent(f: List<String>): RideEvent? {
         if (f.size != 3) return null
         val t = f[1].toLongOrNull() ?: return null
@@ -80,13 +92,15 @@ object RideLog {
     fun read(lines: Sequence<String>): Ride {
         val samples = mutableListOf<Sample>()
         val events = mutableListOf<RideEvent>()
+        val battery = mutableListOf<BatteryReading>()
         for (line in lines) {
             when (val item = decode(line)) {
                 is Sample -> samples += item
                 is RideEvent -> events += item
+                is BatteryReading -> battery += item
             }
         }
-        return Ride(samples, events)
+        return Ride(samples, events, battery)
     }
 
     /** Eine Fahrt, die gestartet, aber nicht beendet wurde, kann fortgesetzt werden. */
@@ -110,6 +124,7 @@ object RideLog {
      */
     fun closingStop(ride: Ride): RideEvent.Stop {
         val last = maxOf(ride.samples.lastOrNull()?.timeMs ?: Long.MIN_VALUE, ride.events.lastOrNull()?.timeMs ?: Long.MIN_VALUE)
+        // Akkueinträge zählen nicht: Sie kommen auch, wenn sonst nichts mehr aufgezeichnet wird.
         return RideEvent.Stop(last)
     }
 }

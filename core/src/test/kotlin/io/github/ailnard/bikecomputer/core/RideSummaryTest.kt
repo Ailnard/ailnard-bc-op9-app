@@ -22,6 +22,8 @@ class RideSummaryTest {
     fun roundTrip() {
         val a = RideSummary(1_700_000_000_000, 1_700_000_100_000, 1234.5, 90_000, 187.25)
         assertEquals(a, RideSummary.decode(a.encode()))
+        val withBattery = a.copy(batteryPercentPerHour = 7.5)
+        assertEquals(withBattery, RideSummary.decode(withBattery.encode()))
         val noPower = a.copy(avgPower = null)
         assertEquals(noPower, RideSummary.decode(noPower.encode()))
     }
@@ -32,6 +34,8 @@ class RideSummaryTest {
         assertNull(RideSummary.decode("R;1;1;2;x;4;"))
         assertNull(RideSummary.decode("R;2;1;2;3;4;"))
         assertNull(RideSummary.decode("R;1;1;2;3"))
+        // Alte Fassung ohne Akku: wird neu berechnet.
+        assertNull(RideSummary.decode("R;1;1;2;3;4;5"))
     }
 
     @Test

@@ -1,6 +1,7 @@
 package io.github.ailnard.bikecomputer.recording
 
 import android.content.Context
+import io.github.ailnard.bikecomputer.core.BatteryReading
 import io.github.ailnard.bikecomputer.core.Ride
 import io.github.ailnard.bikecomputer.core.RideEvent
 import io.github.ailnard.bikecomputer.core.RideLog
@@ -55,6 +56,8 @@ class RideLogFile(context: Context) {
     }
 
     fun append(sample: Sample) = writeLine(RideLog.encode(sample))
+
+    fun append(battery: BatteryReading) = writeLine(RideLog.encode(battery))
 
     fun append(event: RideEvent) {
         writeLine(RideLog.encode(event))

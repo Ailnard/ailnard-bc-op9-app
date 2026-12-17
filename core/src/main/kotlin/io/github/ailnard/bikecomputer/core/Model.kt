@@ -42,6 +42,9 @@ sealed interface RideEvent {
     data class Stop(override val timeMs: Long) : RideEvent
 }
 
+/** Akkustand des Handys, protokolliert bei jeder Änderung (AKK-5). */
+data class BatteryReading(val timeMs: Long, val percent: Int, val charging: Boolean)
+
 /** Zeitraum ohne Wertung von Fahrzeit und Distanz. [endMs] ist `null`, solange die Pause läuft. */
 data class Pause(val startMs: Long, val endMs: Long?, val kind: Kind) {
     enum class Kind { MANUAL, AUTO }
@@ -60,6 +63,7 @@ data class Lap(val index: Int, val startMs: Long, val endMs: Long?)
 data class Ride(
     val samples: List<Sample>,
     val events: List<RideEvent>,
+    val battery: List<BatteryReading> = emptyList(),
 ) {
     val startMs: Long? get() = events.firstOrNull { it is RideEvent.Start }?.timeMs
     val endMs: Long? get() = events.lastOrNull { it is RideEvent.Stop }?.timeMs

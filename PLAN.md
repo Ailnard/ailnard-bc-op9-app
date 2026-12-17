@@ -85,7 +85,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ### [ ] AP07 Akku und Dauerbetrieb (M)
 1. [T] Sparansicht, Helligkeit nach Ereignis (Sparansicht = erste Seite, immer schwarz, 2–3 Felder; `pages/ScreenDimmer.kt`, `core/Brightness.kt`; Einstellung „Abdunkeln nach s“)
-2. [ ] Akkumessung je Fahrt
+2. [T] Akkumessung je Fahrt (Akkustand als `B;`-Zeile im Protokoll, `core/BatteryUsage`: %/h zwischen erstem und letztem Prozentwechsel; Anzeige in der Fahrtenliste)
 3. [ ] Hinweis zur Akku-Optimierung, 3-Stunden-Lauf mit Simulator
 
 **Deckt ab:** AKK-2, AKK-3, AKK-5, AKK-6 · **Danach Meilenstein M1.** Weiter erst, wenn Simon M1 bestanden meldet.

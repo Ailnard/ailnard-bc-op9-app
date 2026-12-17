@@ -6,28 +6,32 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
+import android.os.BatteryManager
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import io.github.ailnard.bikecomputer.MainActivity
 import io.github.ailnard.bikecomputer.R
+import io.github.ailnard.bikecomputer.core.BatteryReading
+import io.github.ailnard.bikecomputer.core.CyclingPowerMeasurement
 import io.github.ailnard.bikecomputer.core.FreshValue
+import io.github.ailnard.bikecomputer.core.HeartRateMeasurement
+import io.github.ailnard.bikecomputer.core.OffsetResult
 import io.github.ailnard.bikecomputer.core.RideComputer
 import io.github.ailnard.bikecomputer.core.RideEvent
 import io.github.ailnard.bikecomputer.core.RideLog
 import io.github.ailnard.bikecomputer.core.RideStats
 import io.github.ailnard.bikecomputer.core.Sample
 import io.github.ailnard.bikecomputer.core.SensorType
-import io.github.ailnard.bikecomputer.core.CyclingPowerMeasurement
-import io.github.ailnard.bikecomputer.core.HeartRateMeasurement
-import io.github.ailnard.bikecomputer.core.OffsetResult
 import io.github.ailnard.bikecomputer.core.Simulator
 import io.github.ailnard.bikecomputer.sensors.SensorConnections
 import io.github.ailnard.bikecomputer.sensors.SensorStore
@@ -112,6 +116,7 @@ class RecordingService : Service() {
     private var simulatorJob: Job? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var log: RideLogFile? = null
+    private var batteryReceiver: BroadcastReceiver? = null
     private var computer = RideComputer()
     private val locationListener = LocationListener { loc ->
         val sample = loc.toSample()
@@ -217,6 +222,34 @@ class RecordingService : Service() {
         )
         if (simulated) startSimulator() else startGps()
         startSensors()
+        startBatteryLog()
+    }
+
+    /**
+     * Akkustand bei jeder Änderung ins Protokoll (AKK-5). Android schickt die Meldung auch bei
+     * Spannungs- oder Temperaturänderung, geschrieben wird nur ein neuer Prozentwert oder Ladezustand.
+     */
+    private fun startBatteryLog() {
+        var last: Pair<Int, Boolean>? = null
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                if (level < 0 || scale <= 0) return
+                val percent = level * 100 / scale
+                val charging = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+                if (last == percent to charging) return
+                last = percent to charging
+                try {
+                    log?.append(BatteryReading(System.currentTimeMillis(), percent, charging))
+                } catch (e: Exception) {
+                    Log.e(TAG, "Akkustand nicht gespeichert", e)
+                }
+            }
+        }
+        // Die Meldung ist „sticky“: Der aktuelle Stand kommt sofort beim Anmelden.
+        registerReceiver(receiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        batteryReceiver = receiver
     }
 
     private fun openLog(resume: Boolean): Boolean = try {
@@ -284,6 +317,8 @@ class RecordingService : Service() {
     }
 
     private fun stopSources() {
+        batteryReceiver?.let { runCatching { unregisterReceiver(it) } }
+        batteryReceiver = null
         sensorJob?.cancel()
         sensorJob = null
         sensors?.stop()
