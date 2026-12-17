@@ -25,7 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import io.github.ailnard.bikecomputer.pages.DEFAULT_PAGES
+import io.github.ailnard.bikecomputer.pages.DisplaySettingsStore
+import io.github.ailnard.bikecomputer.pages.SettingsScreen
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
 import io.github.ailnard.bikecomputer.pages.DataPage
 import io.github.ailnard.bikecomputer.pages.rememberPageSnapshot
 import io.github.ailnard.bikecomputer.recording.RecordingPanel
@@ -49,10 +52,15 @@ class MainActivity : ComponentActivity() {
             AppTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     var showSensors by rememberSaveable { mutableStateOf(false) }
-                    if (showSensors) {
-                        SensorScreen(onBack = { showSensors = false })
-                    } else {
-                        MainPager { HomeScreen(onSensors = { showSensors = true }) { ota.Content() } }
+                    var showSettings by rememberSaveable { mutableStateOf(false) }
+                    when {
+                        showSensors -> SensorScreen(onBack = { showSensors = false })
+                        showSettings -> SettingsScreen(onBack = { showSettings = false })
+                        else -> MainPager {
+                            HomeScreen(onSensors = { showSensors = true }, onSettings = { showSettings = true }) {
+                                ota.Content()
+                            }
+                        }
                     }
                 }
             }
@@ -76,7 +84,9 @@ class MainActivity : ComponentActivity() {
  */
 @Composable
 fun MainPager(menu: @Composable () -> Unit) {
-    val pages = DEFAULT_PAGES
+    val context = LocalContext.current
+    remember { DisplaySettingsStore.load(context); true }
+    val pages = DisplaySettingsStore.settings.collectAsState().value.pages
     val pagerState = rememberPagerState(
         initialPage = if (RecordingService.status.value.running) 0 else pages.size,
         pageCount = { pages.size + 1 },
@@ -100,7 +110,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun HomeScreen(onSensors: () -> Unit, updateSection: @Composable () -> Unit) {
+fun HomeScreen(onSensors: () -> Unit, onSettings: () -> Unit, updateSection: @Composable () -> Unit) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center,
@@ -121,6 +131,7 @@ fun HomeScreen(onSensors: () -> Unit, updateSection: @Composable () -> Unit) {
         RecordingPanel()
         Spacer(Modifier.height(16.dp))
         TextButton(onClick = onSensors) { Text("Sensoren") }
+        TextButton(onClick = onSettings) { Text("Datenseiten und Zonen") }
         Spacer(Modifier.height(16.dp))
         updateSection()
     }

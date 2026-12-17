@@ -34,30 +34,8 @@ import io.github.ailnard.bikecomputer.core.DataFields
 import io.github.ailnard.bikecomputer.core.DisplayContext
 import io.github.ailnard.bikecomputer.core.RideState
 import io.github.ailnard.bikecomputer.core.RideStats
-import io.github.ailnard.bikecomputer.core.ZoneModel
 import io.github.ailnard.bikecomputer.recording.RecordingService
 import kotlinx.coroutines.delay
-
-/** Feste Standardseiten, bis sie in AP05.2 einstellbar sind (ANZ-1). */
-val DEFAULT_PAGES: List<List<DataField>> = listOf(
-    listOf(DataField.POWER_3S, DataField.HEART_RATE, DataField.SPEED, DataField.CADENCE),
-    listOf(
-        DataField.SPEED, DataField.AVG_SPEED, DataField.DISTANCE,
-        DataField.MOVING_TIME, DataField.CLOCK, DataField.ASCENT,
-    ),
-    listOf(
-        DataField.POWER, DataField.POWER_10S, DataField.POWER_30S, DataField.AVG_POWER,
-        DataField.LAP_POWER, DataField.NORMALIZED_POWER, DataField.POWER_ZONE, DataField.BALANCE,
-    ),
-    listOf(
-        DataField.HEART_RATE, DataField.HEART_RATE_ZONE, DataField.ALTITUDE,
-        DataField.GRADE, DataField.PHONE_BATTERY, DataField.CLOCK,
-    ),
-)
-
-// Vorläufige Bezugswerte, bis FTP und Maximalpuls in AP05.2 einstellbar sind.
-private val POWER_ZONES = ZoneModel.power(200)
-private val HEART_RATE_ZONES = ZoneModel.heartRate(185)
 
 /** Was eine Datenseite zeichnet: ein Abzug der Werte zu einem Sekundentakt. */
 data class PageSnapshot(val stats: RideStats?, val ctx: DisplayContext, val simulated: Boolean)
@@ -83,11 +61,12 @@ private fun takeSnapshot(context: Context): PageSnapshot {
     val battery = context.getSystemService(BatteryManager::class.java)
         ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         ?.takeIf { it in 0..100 }
+    val settings = DisplaySettingsStore.settings.value
     val ctx = DisplayContext(
         nowMs = System.currentTimeMillis(),
         phoneBatteryPercent = battery,
-        powerZones = POWER_ZONES,
-        heartRateZones = HEART_RATE_ZONES,
+        powerZones = settings.powerZones,
+        heartRateZones = settings.heartRateZones,
     )
     return PageSnapshot(status.stats, ctx, status.simulated)
 }
@@ -147,11 +126,11 @@ private fun StatusLine(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int) {
 @Composable
 private fun FieldCell(field: DataField, snapshot: PageSnapshot, modifier: Modifier) {
     val value = DataFields.format(field, snapshot.stats, snapshot.ctx)
-    val zoneCount = when (field) {
-        DataField.HEART_RATE, DataField.HEART_RATE_ZONE -> HEART_RATE_ZONES.count
-        else -> POWER_ZONES.count
+    val zones = when (field) {
+        DataField.HEART_RATE, DataField.HEART_RATE_ZONE -> snapshot.ctx.heartRateZones
+        else -> snapshot.ctx.powerZones
     }
-    val zoneColor = value.zone?.let { zoneColor(it, zoneCount) }
+    val zoneColor = value.zone?.let { zoneColor(it, zones?.count ?: 7) }
     Row(modifier) {
         // Zonen haben Farbe und Zahl (ANZ-4): Farbbalken links, Zahl in der Beschriftung.
         Box(Modifier.width(8.dp).fillMaxHeight().background(zoneColor ?: Color.Black))
