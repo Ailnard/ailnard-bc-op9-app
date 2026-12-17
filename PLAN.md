@@ -107,7 +107,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 1. [T] Kleine PMTiles-Testdatei im Flugmodus anzeigen, mit lokalen Schriften, geteilt in:
    - 1a. [T] MapLibre einbinden, Kartenseite zeigt eine kleine PMTiles-Testdatei ohne Netz, noch ohne Beschriftung (`map/MapScreen.kt`, `map/MapFiles.kt`, Menü „Karte (Test)“; Testkarte Florenz 1,7 MB in `assets/karte`, Skripte in `tools/karte`)
    - 1b. [T] Lokale Schriften und Beschriftungen (Noto Sans und Symbole aus `protomaps/basemaps-assets` unter `assets/karte`, deutsche Namen, Lizenzen in `assets/karte/LIZENZEN.txt`)
-2. [ ] Anleitung für den Regionsauszug in `docs/karten.md`, Import in die App
+2. [T] Anleitung für den Regionsauszug in `docs/karten.md`, Import in die App (Knopf „Karte importieren“ auf der Kartenseite; Prüfung mit `core/PmTilesHeader`; Kopie nach `files/maps/karte-<Zeit>.pmtiles`)
 3. [ ] Position, Ausrichtung, dunkles und helles Design, OSM-Hinweis
 
 **Deckt ab:** KAR-1, KAR-2, AKK-4
@@ -166,4 +166,5 @@ Nur sammeln, nicht bauen:
 - Tempo aus dem Radsensor (0x2A5B, Raddaten) mit einstellbarem Radumfang. Die Daten werden schon gelesen, aber nicht genutzt; Tempo kommt bisher nur vom GPS.
 - Nach einem Absturz startet die Aufzeichnung erst, wenn Simon die App öffnet (`START_NOT_STICKY`, weil Android 14+ Standortdienste nur aus der sichtbaren App erlaubt). Prüfen, ob ein automatischer Neustart ohne Bedienung möglich ist.
 - Handytemperatur mit dem Akkustand protokollieren (Risiko „Handy drosselt bei Hitze“, Kapitel 7). Steht im selben Android-Signal.
+- Android Lint meldet drei Fehler in älterem Code: `WrongConstant` in `SensorConnections.kt` (Rückgabe von `writeCharacteristic` mit falscher Konstante verglichen, Wert ist gleich) und `StateFlowValueCalledInComposition` in `MainActivity.kt`. Lint läuft bisher nicht im Build.
 - Schreiben und `fsync` laufen auf dem Hauptthread. Falls die Oberfläche ruckelt, auf einen eigenen Thread verlegen.
