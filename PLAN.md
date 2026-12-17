@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** Test AP06 und AP07 durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP06 und AP07 liegen auf `claude/happy-hypatia-un392c`, noch nicht auf `main`. Test AP05 steht aus. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
+- **Nächster Schritt:** Test AP06 und AP07 durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP06 und AP07 sind auf `main`. Test AP05 steht aus. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
 - **Test AP06/AP07 für Simon:**
   1. Simulator-Fahrt einige Minuten, beenden. Menü → „Fahrten“: Eintrag mit Datum, km, Fahrzeit, Ø W. „Teilen (FIT)“ → Datei z. B. in Google Drive ablegen und auf strava.com/upload/select hochladen. Löschen fragt nach.
   2. Während der Fahrt: Display bleibt an und wird nach 8 s dunkel; Berühren, Runde oder Pause machen es hell. Ganz links die Sparansicht (schwarz, 3 Felder). Ist die Dunkelstufe (`DIM_BRIGHTNESS` = 0,01) draußen zu dunkel oder zu hell?
