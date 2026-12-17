@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.ailnard.bikecomputer.recording.RecordingPanel
 
 class MainActivity : ComponentActivity() {
 
@@ -82,6 +83,8 @@ fun HomeScreen(updateSection: @Composable () -> Unit) {
             "Installiert über: ${installerName(LocalContext.current)}",
             style = MaterialTheme.typography.bodySmall,
         )
+        Spacer(Modifier.height(32.dp))
+        RecordingPanel()
         Spacer(Modifier.height(32.dp))
         updateSection()
     }

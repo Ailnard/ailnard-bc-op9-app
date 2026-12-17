@@ -7,12 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP02, Schritt 1
+- **Nächster Schritt:** AP02, Schritt 2
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5)
 - **Bekannte Fehler:** keine
 - **Merkposten für AP02:**
   - Bedienereignisse (Pause, Runde …) mit ihrer echten Zeit protokollieren. Sie liegen zwischen zwei Datenpunkten. Liegt ein Ereignis auf derselben ms wie ein Datenpunkt, verarbeitet `RideComputer.compute` das Ereignis zuerst (nur Stop danach).
   - Der Simulator (`Simulator.generate()`) ist die Datenquelle für den Emulator. Er erzeugt ca. 47 min Beispielfahrt mit Aussetzern.
+  - `RecordingService` liefert Datenpunkte nur an `RecordingService.status`, noch ohne Speicherung. Er läuft mit `START_NOT_STICKY`; die Wiederaufnahme kommt mit Schritt 2. Das Test-Bedienfeld `RecordingPanel` ersetzt Schritt 3.
   - Die Strecke vom Start bis zum ersten GPS-Fix fehlt, die Fahrzeit zählt aber ab Start. Bei 2 h Fahrt liegt der Fehler unter 0,02 %.
 
 ## Stufe 1: Grundfunktion (M1)
@@ -31,8 +32,8 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** REC-2, REC-5, REC-6 · **Fertig, wenn:** Tests decken Pause, fehlende Werte und Aussetzer ab.
 
-### [ ] AP02 GPS und sichere Aufzeichnung (M)
-1. [ ] Berechtigungen und Vordergrunddienst
+### [~] AP02 GPS und sichere Aufzeichnung (M)
+1. [T] Berechtigungen und Vordergrunddienst (Test auf dem Handy offen)
 2. [ ] Anhängendes Protokoll, Wiederherstellung nach Abbruch
 3. [ ] Start, Pause, Runde, Beenden mit einfacher Oberfläche
 

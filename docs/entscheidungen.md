@@ -9,3 +9,5 @@ Jede neue Abhängigkeit bekommt hier einen Satz Begründung (Lastenheft, Kapitel
 | 2026-12-17 | Kotlin-JVM-Plugin 2.1.0 für `core` | Dieselbe Kotlin-Version wie in `app`, damit `core` ohne Android gebaut und getestet werden kann. |
 | 2026-12-17 | JUnit 4.13.2 (nur Tests) | Standard-Testframework, läuft in `core` ohne Android. |
 | 2026-12-17 | minSdk 31 statt 26 | Lastenheft Kapitel 2. Das OnePlus 9 Pro läuft mit Android 13 oder neuer. |
+| 2026-12-17 | GPS über `LocationManager.GPS_PROVIDER` statt Google-Play-Diensten | Keine zusätzliche Bibliothek, und das reine GPS arbeitet im Flugmodus (Kapitel 2) ohne Netzhilfe. |
+| 2026-12-17 | Partieller WakeLock während der Aufzeichnung | Hält Datenverarbeitung und Simulator bei dunklem Display am Laufen (REC-3). Akkuwirkung wird in AP07 geprüft. |
