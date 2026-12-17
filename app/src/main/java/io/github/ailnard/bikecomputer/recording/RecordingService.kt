@@ -18,12 +18,15 @@ import android.os.PowerManager
 import android.util.Log
 import io.github.ailnard.bikecomputer.MainActivity
 import io.github.ailnard.bikecomputer.R
+import io.github.ailnard.bikecomputer.core.FreshValue
 import io.github.ailnard.bikecomputer.core.RideComputer
 import io.github.ailnard.bikecomputer.core.RideEvent
 import io.github.ailnard.bikecomputer.core.RideLog
 import io.github.ailnard.bikecomputer.core.RideStats
 import io.github.ailnard.bikecomputer.core.Sample
 import io.github.ailnard.bikecomputer.core.Simulator
+import io.github.ailnard.bikecomputer.sensors.SensorConnections
+import io.github.ailnard.bikecomputer.sensors.SensorStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -96,7 +99,14 @@ class RecordingService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var log: RideLogFile? = null
     private var computer = RideComputer()
-    private val locationListener = LocationListener { onSample(it.toSample()) }
+    private val locationListener = LocationListener { loc ->
+        val sample = loc.toSample()
+        onSample(sample.copy(heartRate = heartRate.get(sample.timeMs)))
+    }
+
+    /** Letzter Puls vom Gurt; verfällt nach 3 s (SEN-3). */
+    private val heartRate = FreshValue<Int>()
+    private var sensors: SensorConnections? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -136,6 +146,7 @@ class RecordingService : Service() {
             running = true, simulated = simulated, stats = computer.stats(System.currentTimeMillis()),
         )
         if (simulated) startSimulator() else startGps()
+        startSensors()
     }
 
     private fun openLog(resume: Boolean): Boolean = try {
@@ -187,7 +198,16 @@ class RecordingService : Service() {
         super.onDestroy()
     }
 
+    private fun startSensors() {
+        SensorStore.load(this)
+        sensors = SensorConnections(this) { m -> heartRate.set(m.bpm, System.currentTimeMillis()) }
+            .also { it.start(SensorStore.sensors.value) }
+    }
+
     private fun stopSources() {
+        sensors?.stop()
+        sensors = null
+        heartRate.clear()
         simulatorJob?.cancel()
         simulatorJob = null
         getSystemService(LocationManager::class.java).removeUpdates(locationListener)
@@ -227,7 +247,8 @@ class RecordingService : Service() {
             for (sample in ride.samples) {
                 val wait = sample.timeMs - System.currentTimeMillis()
                 if (wait > 0) delay(wait)
-                onSample(sample)
+                // Ein echter Pulsgurt ersetzt den simulierten Puls (Gurt drinnen testbar).
+                onSample(sample.copy(heartRate = heartRate.get(sample.timeMs) ?: sample.heartRate))
             }
         }
     }

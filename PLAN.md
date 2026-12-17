@@ -7,9 +7,12 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP03, Schritt 1b (Schritt 2 vorgezogen, weil reiner `core`-Code)
+- **Nächster Schritt:** AP03, Schritt 3
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
+- **Merkposten Sensoren (AP03):**
+  - `RecordingService` verbindet beim Start alle gekoppelten Pulsgurte (`SensorConnections`, ohne Wiederverbindung). Der Puls kommt über `FreshValue` (3 s) in jeden GPS-Datenpunkt; im Simulator-Modus ersetzt ein echter Gurt den simulierten Puls.
+  - Datenpunkte entstehen nur mit GPS-Fix. Ohne Fix (drinnen, Tunnel) wird auch kein Puls aufgezeichnet. Ein eigener 1-Hz-Takt im Dienst würde das lösen; spätestens in AP04 klären.
 - **Merkposten Aufzeichnung (AP02):**
   - Bedienereignisse (Pause, Runde …) mit ihrer echten Zeit protokollieren. Sie liegen zwischen zwei Datenpunkten. Liegt ein Ereignis auf derselben ms wie ein Datenpunkt, verarbeitet `RideComputer.compute` das Ereignis zuerst (nur Stop danach).
   - Der Simulator (`Simulator.generate()`) ist die Datenquelle für den Emulator. Er erzeugt ca. 47 min Beispielfahrt mit Aussetzern.
@@ -40,9 +43,9 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 **Deckt ab:** REC-1, REC-3, REC-4 · **Fertig, wenn:** nach erzwungenem Beenden während der Simulation fehlen höchstens 5 Sekunden.
 
 ### [~] AP03 Bluetooth-Grundlage und Puls (M)
-1. [ ] Suche, Kopplung, gespeicherte Sensoren, geteilt in:
+1. [T] Suche, Kopplung, gespeicherte Sensoren, geteilt in:
    - 1a. [T] Suche, Speichern, Benennen, Entfernen (`sensors/SensorScreen`, `SensorStore` in SharedPreferences, `SensorScanner` filtert nach Dienst 0x180D)
-   - 1b. [ ] Verbinden, Puls-Benachrichtigungen, Puls in den Datenpunkt
+   - 1b. [T] Verbinden, Puls-Benachrichtigungen, Puls in den Datenpunkt (`sensors/SensorConnections`, `core/FreshValue`)
 2. [x] Puls auswerten, mit Tests aus Beispielbytes (`core/HeartRateParser`)
 3. [ ] Automatische Wiederverbindung, „--“ nach 3 Sekunden
 

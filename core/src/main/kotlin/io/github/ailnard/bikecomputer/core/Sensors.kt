@@ -8,6 +8,9 @@ object BleUuids {
 
     val HEART_RATE_SERVICE: UUID = short(0x180D)
     val HEART_RATE_MEASUREMENT: UUID = short(0x2A37)
+
+    /** Descriptor zum Einschalten der Benachrichtigungen (Client Characteristic Configuration). */
+    val CCCD: UUID = short(0x2902)
 }
 
 enum class SensorType(val label: String, val service: UUID) {

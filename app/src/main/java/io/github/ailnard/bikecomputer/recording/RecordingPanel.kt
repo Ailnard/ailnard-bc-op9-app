@@ -75,6 +75,10 @@ fun RecordingPanel() {
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         status.stats?.let { RideValues(it, status.simulated) }
+        if (status.running) {
+            // Puls nur aus dem letzten Datenpunkt: fehlt er, steht „--“ (SEN-3).
+            Text("Puls: ${status.last?.heartRate ?: "--"} /min", style = MaterialTheme.typography.titleMedium)
+        }
         Spacer(Modifier.height(16.dp))
         when {
             status.running -> RideControls(status.stats?.state)
