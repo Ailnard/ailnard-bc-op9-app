@@ -264,4 +264,25 @@ class RideComputerTest {
         assertEquals(expected.movingMs, actual.movingMs)
         assertEquals(expected.laps.size, actual.laps.size)
     }
+
+    @Test
+    fun gradeFromAltitudeOverDistance() {
+        val r = Rider()
+        var alt = 500.0
+        r.ride(8, 18.0, baro = { alt += 0.5; alt }) // 5 m/s, 0,5 m/s Anstieg = 10 %
+        assertNull(r.stats().gradePercent) // noch keine 50 m
+        r.ride(40, 18.0, baro = { alt += 0.5; alt })
+        assertEquals(10.0, r.stats().gradePercent!!, 0.5)
+        r.ride(40, 18.0, baro = { alt }) // eben, Fenster 100 m = 20 s
+        assertEquals(0.0, r.stats().gradePercent!!, 0.5)
+        r.ride(40, 18.0, baro = { alt -= 0.25; alt })
+        assertEquals(-5.0, r.stats().gradePercent!!, 0.5)
+    }
+
+    @Test
+    fun gradeMissingWithoutAltitude() {
+        val r = Rider()
+        r.ride(60, 18.0)
+        assertNull(r.stats().gradePercent)
+    }
 }

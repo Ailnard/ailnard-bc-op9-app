@@ -62,7 +62,9 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 **Deckt ab:** SEN-4 bis SEN-6 · **Test Simon:** Werte mit der Uhr vergleichen.
 
 ### [ ] AP05 Datenseiten (M)
-1. [ ] Felder und Seiten mit schwarzem Design
+1. [ ] Felder und Seiten mit schwarzem Design, geteilt in:
+   - 1a. [x] `core`: Feldkatalog mit Formatierung (fehlend = „–“), Zonen aus FTP/Maximalpuls, Steigung im `RideComputer` (`core/DataField`, `core/Zones`; Leistungszone aus 3-s-Leistung)
+   - 1b. [ ] Oberfläche: Seiten wischen, Raster mit 1 bis 8 Feldern, Ziffern ≥ 15 mm bei 4 Feldern, Zonen mit Farbe und Zahl, höchstens 1 Neuzeichnung pro Sekunde, feste Standardseiten
 2. [ ] Seiten belegen, FTP, Maximalpuls und Zonen einstellen
 3. [ ] Sonnendesign, Sperre
 

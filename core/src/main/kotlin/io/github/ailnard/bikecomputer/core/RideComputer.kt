@@ -25,6 +25,10 @@ data class RideConfig(
     /** REC-6: Höhe vor der Schwelle gleitend mitteln (Anzahl Datenpunkte). */
     val baroSmoothingSamples: Int = 5,
     val gpsSmoothingSamples: Int = 10,
+    /** Steigung über die letzten so vielen m Strecke. */
+    val gradeWindowM: Double = 100.0,
+    /** Darunter (z. B. kurz nach dem Start) gibt es keine Steigung. */
+    val gradeMinM: Double = 50.0,
 )
 
 enum class RideState { IDLE, ACTIVE, MANUAL_PAUSE, AUTO_PAUSE, STOPPED }
@@ -50,11 +54,15 @@ data class RideStats(
     val avgSpeedKmh: Double?,
     val maxSpeedKmh: Double?,
     val altitudeM: Double?,
+    /** Steigung in %, aus geglätteter Höhe und gefahrener Strecke. */
+    val gradePercent: Double?,
     val ascentM: Double,
     val descentM: Double,
     val heartRate: Int?,
     val cadence: Int?,
     val power: Int?,
+    /** Anteil links in %, nur bei Leistungsmessern mit Links/Rechts. */
+    val leftBalancePercent: Double?,
     val power3s: Double?,
     val power10s: Double?,
     val power30s: Double?,
@@ -102,6 +110,10 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
     private var elevationFromBaro: Boolean? = null
     private val altitudeWindow = ArrayDeque<Double>()
     private var altitudeM: Double? = null
+
+    // Steigung: Strecke auch in Pausen (Schieben), Paare aus (Strecke, Höhe)
+    private var trackM = 0.0
+    private val gradeWindow = ArrayDeque<Pair<Double, Double>>()
 
     // Gleitende Leistung: (Zeit, Leistung) der letzten 30 s
     private val powerWindow = ArrayDeque<Pair<Long, Int>>()
@@ -167,6 +179,7 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
                 val secs = (s.timeMs - prev.timeMs) / 1000.0
                 val plausible = secs > 0 && d / secs * 3.6 <= config.maxPlausibleKmh
                 if (plausible || rejectedPositions >= 3) {
+                    if (plausible) trackM += d
                     if (plausible && active) { total.distanceM += d; lap.distanceM += d }
                     lastPos = s
                     rejectedPositions = 0
@@ -211,11 +224,13 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
             avgSpeedKmh = total.avgSpeedKmh(),
             maxSpeedKmh = total.maxSpeedKmh,
             altitudeM = altitudeM,
+            gradePercent = gradePercent(),
             ascentM = total.ascentM,
             descentM = total.descentM,
             heartRate = if (fresh) last?.heartRate else null,
             cadence = if (fresh) last?.cadence else null,
             power = if (fresh) last?.power else null,
+            leftBalancePercent = if (fresh) last?.leftBalancePercent else null,
             power3s = rollingPower(3),
             power10s = rollingPower(10),
             power30s = rollingPower(30),
@@ -254,12 +269,15 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
             elevationFromBaro = baro
             altitudeWindow.clear()
             elevationRef = null
+            gradeWindow.clear()
         }
         altitudeWindow.addLast(raw)
         val window = if (baro) config.baroSmoothingSamples else config.gpsSmoothingSamples
         while (altitudeWindow.size > window) altitudeWindow.removeFirst()
         val alt = altitudeWindow.average()
         altitudeM = alt
+        gradeWindow.addLast(trackM to alt)
+        while (gradeWindow.size > 1 && trackM - gradeWindow[1].first >= config.gradeWindowM) gradeWindow.removeFirst()
         if (altitudeWindow.size < window) return // erst mitteln, dann zählen
         val ref = elevationRef ?: run { elevationRef = alt; return }
         val threshold = if (baro) config.baroElevationThresholdM else config.gpsElevationThresholdM
@@ -270,6 +288,14 @@ class RideComputer(private val config: RideConfig = RideConfig()) {
             }
             elevationRef = alt
         }
+    }
+
+    private fun gradePercent(): Double? {
+        if (state == RideState.STOPPED) return null
+        val (lastM, lastAlt) = gradeWindow.lastOrNull() ?: return null
+        val (firstM, firstAlt) = gradeWindow.first()
+        val span = lastM - firstM
+        return if (span < config.gradeMinM) null else (lastAlt - firstAlt) / span * 100
     }
 
     private fun rollingPower(seconds: Int): Double? {
