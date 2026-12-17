@@ -104,9 +104,9 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 ## Stufe 2: Karte (M2)
 
 ### [~] AP08 Offline-Karte (M)
-1. [ ] Kleine PMTiles-Testdatei im Flugmodus anzeigen, mit lokalen Schriften, geteilt in:
+1. [T] Kleine PMTiles-Testdatei im Flugmodus anzeigen, mit lokalen Schriften, geteilt in:
    - 1a. [T] MapLibre einbinden, Kartenseite zeigt eine kleine PMTiles-Testdatei ohne Netz, noch ohne Beschriftung (`map/MapScreen.kt`, `map/MapFiles.kt`, Menü „Karte (Test)“; Testkarte Florenz 1,7 MB in `assets/karte`, Skripte in `tools/karte`)
-   - 1b. [ ] Lokale Schriften und Beschriftungen
+   - 1b. [T] Lokale Schriften und Beschriftungen (Noto Sans und Symbole aus `protomaps/basemaps-assets` unter `assets/karte`, deutsche Namen, Lizenzen in `assets/karte/LIZENZEN.txt`)
 2. [ ] Anleitung für den Regionsauszug in `docs/karten.md`, Import in die App
 3. [ ] Position, Ausrichtung, dunkles und helles Design, OSM-Hinweis
 
