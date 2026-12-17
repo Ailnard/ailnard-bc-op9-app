@@ -1,0 +1,68 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
+}
+
+// CI sets GITHUB_RUN_NUMBER, so every build on main gets a higher versionCode.
+// That is what lets Android install a new APK over the old one.
+val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
+// Release signing comes from environment variables set by the CI workflow
+// (from the GitHub secrets SIGNING_KEYSTORE_BASE64 and SIGNING_PASSWORD).
+val signingStoreFile = System.getenv("SIGNING_STORE_FILE")
+val signingPassword = System.getenv("SIGNING_PASSWORD")
+
+android {
+    namespace = "io.github.ailnard.op9app"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "io.github.ailnard.op9app"
+        minSdk = 26
+        targetSdk = 35
+        versionCode = buildNumber
+        versionName = "1.0.$buildNumber"
+    }
+
+    signingConfigs {
+        if (signingStoreFile != null && signingPassword != null) {
+            create("release") {
+                storeFile = file(signingStoreFile)
+                storePassword = signingPassword
+                keyAlias = "op9app"
+                keyPassword = signingPassword
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+}
+
+dependencies {
+    val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
+    implementation(composeBom)
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    debugImplementation("androidx.compose.ui:ui-tooling")
+}
