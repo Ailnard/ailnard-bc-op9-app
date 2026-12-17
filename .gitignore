@@ -9,3 +9,9 @@ local.properties
 *.keystore
 *.p12
 signing/
+# Radcomputer
+.claude/nutzungslimit.json
+.claude/*.tmp
+*.apk
+*.pmtiles
+*.rd5

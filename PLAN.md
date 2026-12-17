@@ -1,0 +1,130 @@
+# Arbeitsplan
+
+Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist ein eigener Commit und damit eine mögliche Haltestelle.
+
+**Größe:** S = klein, M = mittel. Was das in Prozent deines Limits heißt, zeigt `docs/verbrauch.csv` nach den ersten Paketen.
+**Status:** `[ ]` offen · `[~]` angefangen · `[x]` fertig · `[T]` gebaut, Test durch Simon fehlt
+
+## Stand
+
+- **Nächster Schritt:** AP00, Schritt 2
+- **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5)
+- **Bekannte Fehler:** keine
+- **Merkposten für AP01:** Ein früher Entwurf (vor dem Lastenheft, verworfen) zeigte, dass eine Tempo-Glättung ohne Hysterese nach dem Anhalten ca. 3 s weiter Fahrzeit zählt. Die Schwellen aus REC-5 (2/4 km/h) lösen das.
+
+## Stufe 1: Grundfunktion (M1)
+
+### [~] AP00 Einrichtung (S)
+1. [x] Limit-Anzeige prüfen: `python3 .claude/nutzungslimit.py --pruefen`. Fehlt Python oder heißt es anders, den Befehl in `.claude/settings.json` und `CLAUDE.md` anpassen oder das Skript nach PowerShell übertragen.
+2. [ ] Git-Repository mit passender `.gitignore`, Android-SDK und JDK prüfen
+3. [ ] Gradle-Projekt mit Modulen `core` und `app`, leere schwarze Startseite
+
+**Fertig, wenn:** `./gradlew :core:test :app:assembleDebug` läuft und die App auf dem Handy startet.
+
+### [ ] AP01 Datenmodell und Simulator (M)
+1. [ ] Datenpunkt, Fahrt, Runde, Pause in `core`
+2. [ ] Berechnungen: Distanz, Schnitt, gleitende Leistung, NP, Höhenmeter, automatische Pause
+3. [ ] Simulator mit Beispielfahrt samt Sensoraussetzern
+
+**Deckt ab:** REC-2, REC-5, REC-6 · **Fertig, wenn:** Tests decken Pause, fehlende Werte und Aussetzer ab.
+
+### [ ] AP02 GPS und sichere Aufzeichnung (M)
+1. [ ] Berechtigungen und Vordergrunddienst
+2. [ ] Anhängendes Protokoll, Wiederherstellung nach Abbruch
+3. [ ] Start, Pause, Runde, Beenden mit einfacher Oberfläche
+
+**Deckt ab:** REC-1, REC-3, REC-4 · **Fertig, wenn:** nach erzwungenem Beenden während der Simulation fehlen höchstens 5 Sekunden.
+
+### [ ] AP03 Bluetooth-Grundlage und Puls (M)
+1. [ ] Suche, Kopplung, gespeicherte Sensoren
+2. [ ] Puls auswerten, mit Tests aus Beispielbytes
+3. [ ] Automatische Wiederverbindung, „--“ nach 3 Sekunden
+
+**Deckt ab:** SEN-1 bis SEN-3 · **Test Simon:** Gurt abnehmen, 1 Minute warten, wieder anlegen.
+
+### [ ] AP04 Leistung und Trittfrequenz (M)
+1. [ ] Leistungsdaten auswerten, einschließlich optionaler Felder
+2. [ ] Trittfrequenz aus Kurbeldaten, Überlauf und Stillstand
+3. [ ] Nullpunktabgleich, Batteriestand, Tempo-/Trittfrequenzsensor
+
+**Deckt ab:** SEN-4 bis SEN-6 · **Test Simon:** Werte mit der Uhr vergleichen.
+
+### [ ] AP05 Datenseiten (M)
+1. [ ] Felder und Seiten mit schwarzem Design
+2. [ ] Seiten belegen, FTP, Maximalpuls und Zonen einstellen
+3. [ ] Sonnendesign, Sperre
+
+**Deckt ab:** ANZ-1 bis ANZ-6, AKK-1 · **Test Simon:** Ablesbarkeit draußen am Lenker.
+
+### [ ] AP06 FIT-Export und Fahrtenliste (M)
+1. [ ] Protokoll in FIT umwandeln, Test liest die Datei zurück
+2. [ ] Fahrtenliste, Teilen, Löschen
+
+**Deckt ab:** EXP-1 bis EXP-3 · **Test Simon:** Datei auf strava.com/upload/select hochladen.
+
+### [ ] AP07 Akku und Dauerbetrieb (M)
+1. [ ] Sparansicht, Helligkeit nach Ereignis
+2. [ ] Akkumessung je Fahrt
+3. [ ] Hinweis zur Akku-Optimierung, 3-Stunden-Lauf mit Simulator
+
+**Deckt ab:** AKK-2, AKK-3, AKK-5, AKK-6 · **Danach Meilenstein M1.** Weiter erst, wenn Simon M1 bestanden meldet.
+
+## Stufe 2: Karte (M2)
+
+### [ ] AP08 Offline-Karte (M)
+1. [ ] Kleine PMTiles-Testdatei im Flugmodus anzeigen, mit lokalen Schriften
+2. [ ] Anleitung für den Regionsauszug in `docs/karten.md`, Import in die App
+3. [ ] Position, Ausrichtung, dunkles und helles Design, OSM-Hinweis
+
+**Deckt ab:** KAR-1, KAR-2, AKK-4
+
+### [ ] AP09 GPX-Route (M)
+1. [ ] GPX lesen, auch über „Teilen“
+2. [ ] Position auf der Route bestimmen. Tests mit Schleifen und doppelt befahrenen Strecken
+3. [ ] Abweichungswarnung, Reststrecke, Höhenprofil
+
+**Deckt ab:** KAR-3 bis KAR-5 · **Danach Meilenstein M2.**
+
+## Stufe 3: Training (M3)
+
+### [ ] AP10 Trainingslogik (S)
+1. [ ] ZWO lesen: Blöcke, Intervalle, Rampen
+2. [ ] Ablaufsteuerung mit Überspringen, Wiederholen, Anhalten
+
+**Deckt ab:** TRN-1, TRN-5 · **Fertig, wenn:** eine ganze Einheit im Simulator durchläuft.
+
+### [ ] AP11 Trainingsanzeige (M)
+1. [ ] Trainingsseite mit Zielbereich und Restzeit
+2. [ ] Ton, Vibration, Display aufhellen
+
+**Deckt ab:** TRN-2 bis TRN-4
+
+### [ ] AP12 Trainingseditor (S)
+1. [ ] Einheiten anlegen, ändern, kopieren
+
+**Deckt ab:** TRN-6 · **Danach Meilenstein M3.**
+
+## Stufe 4: Navigation (M4)
+
+### [ ] AP13 Routing anbinden (M)
+1. [ ] BRouter über die Dienst-Schnittstelle ansprechen, eine Route berechnen
+2. [ ] Abbiegehinweise in eigenes Format umwandeln
+3. [ ] GPX-Routen mit Hinweisen versehen
+
+**Deckt ab:** NAV-2, Grundlage für NAV-1
+
+### [ ] AP14 Abbiegehinweise (M)
+1. [ ] Zeitpunkt der Ansage nach Tempo, Tests im Simulator
+2. [ ] Anzeige, Ton, Display aufhellen, gemeinsame Seite mit Training
+
+**Deckt ab:** NAV-1, NAV-5
+
+### [ ] AP15 Neuberechnung und Zielwahl (M)
+1. [ ] Neuberechnung mit Wartezeit gegen ständiges Umplanen
+2. [ ] Ziel auf der Karte, Profile Rennrad und Gravel
+
+**Deckt ab:** NAV-3, NAV-4 · **Danach Meilenstein M4.**
+
+## Ideen für später
+
+Nur sammeln, nicht bauen:
