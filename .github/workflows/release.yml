@@ -49,9 +49,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION="1.0.${GITHUB_RUN_NUMBER}"
-          cp app/build/outputs/apk/github/release/app-github-release.apk op9-app.apk
-          cp app/build/outputs/bundle/playRelease/app-play-release.aab op9-app-play.aab
-          gh release create "v${VERSION}" op9-app.apk op9-app-play.aab \
+          cp app/build/outputs/apk/github/release/app-github-release.apk ailnard-bikecomputer.apk
+          cp app/build/outputs/bundle/playRelease/app-play-release.aab "ailnard-bikecomputer-play-${VERSION}.aab"
+          echo "PLAY_AAB=ailnard-bikecomputer-play-${VERSION}.aab" >> "$GITHUB_ENV"
+          gh release create "v${VERSION}" ailnard-bikecomputer.apk "ailnard-bikecomputer-play-${VERSION}.aab" \
             --title "v${VERSION}" \
             --notes "$(git log -1 --pretty=%s)" \
             --latest
@@ -64,6 +65,6 @@ jobs:
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: io.github.ailnard.bikecomputer
-          releaseFiles: op9-app-play.aab
+          releaseFiles: ${{ env.PLAY_AAB }}
           track: internal
           status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}

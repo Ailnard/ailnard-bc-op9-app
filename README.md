@@ -8,8 +8,8 @@ ein Update im internen Testtrack von Google Play.
 
 | Variante | Verteilung | Updates |
 |----------|------------|---------|
-| `github` | APK im GitHub Release (`op9-app.apk`) | eigener OTA-Mechanismus |
-| `play`   | App-Bundle (`op9-app-play.aab`) → Play, interner Test | Google Play |
+| `github` | APK im GitHub Release (`ailnard-bikecomputer.apk`) | eigener OTA-Mechanismus |
+| `play`   | App-Bundle (`ailnard-bikecomputer-play-<Version>.aab`) → Play, interner Test | Google Play |
 
 Die Play-Variante enthält keinen Update-Code und keine Installationsrechte,
 weil Google Play Apps verbietet, die sich an Play vorbei selbst aktualisieren.
@@ -18,7 +18,7 @@ weil Google Play Apps verbietet, die sich an Play vorbei selbst aktualisieren.
 
 Auf dem Handy im Browser öffnen:
 
-https://github.com/Ailnard/ailnard-bc-op9-app/releases/latest/download/op9-app.apk
+https://github.com/Ailnard/ailnard-bc-op9-app/releases/latest/download/ailnard-bikecomputer.apk
 
 (Beim ersten Mal „Unbekannte Apps installieren“ für den Browser erlauben.)
 
