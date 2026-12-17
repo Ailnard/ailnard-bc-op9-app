@@ -7,23 +7,22 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** Simon testet AP00 auf dem Handy, danach AP01
-- **Test AP00 (Simon):** Nach dem Merge auf `main` kommt das Update über Google Play (interner Test). Die App startet mit schwarzer Seite „Ailnard Bikecomputer“, Version und „Installiert über: Google Play“.
+- **Nächster Schritt:** AP01, Schritt 2
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5)
 - **Bekannte Fehler:** keine
 - **Merkposten für AP01:** Ein früher Entwurf (vor dem Lastenheft, verworfen) zeigte, dass eine Tempo-Glättung ohne Hysterese nach dem Anhalten ca. 3 s weiter Fahrzeit zählt. Die Schwellen aus REC-5 (2/4 km/h) lösen das.
 
 ## Stufe 1: Grundfunktion (M1)
 
-### [T] AP00 Einrichtung (S)
+### [x] AP00 Einrichtung (S)
 1. [x] Limit-Anzeige prüfen: `python3 .claude/nutzungslimit.py --pruefen`. Fehlt Python oder heißt es anders, den Befehl in `.claude/settings.json` und `CLAUDE.md` anpassen oder das Skript nach PowerShell übertragen.
 2. [x] Git-Repository mit passender `.gitignore`, Android-SDK und JDK prüfen
 3. [x] Gradle-Projekt mit Modulen `core` und `app`, leere schwarze Startseite
 
 **Fertig, wenn:** `./gradlew :core:test :app:assembleDebug` läuft und die App auf dem Handy startet.
 
-### [ ] AP01 Datenmodell und Simulator (M)
-1. [ ] Datenpunkt, Fahrt, Runde, Pause in `core`
+### [~] AP01 Datenmodell und Simulator (M)
+1. [x] Datenpunkt, Fahrt, Runde, Pause in `core`
 2. [ ] Berechnungen: Distanz, Schnitt, gleitende Leistung, NP, Höhenmeter, automatische Pause
 3. [ ] Simulator mit Beispielfahrt samt Sensoraussetzern
 
