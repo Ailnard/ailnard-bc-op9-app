@@ -7,8 +7,8 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP03, Schritt 1 (Schritt 2 vorgezogen, weil reiner `core`-Code). AP02 ist auf `main`, Test durch Simon steht aus.
-- **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 auf dem Handy testen: Simulator-Fahrt, „Beenden erzwingen“, App öffnen, Fortsetzen; Pause, Runde, langes Drücken auf Beenden. Erster Eindruck von Simon: normale Aufzeichnung funktioniert.
+- **Nächster Schritt:** AP03, Schritt 1a (Schritt 2 vorgezogen, weil reiner `core`-Code)
+- **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Aufzeichnung (AP02):**
   - Bedienereignisse (Pause, Runde …) mit ihrer echten Zeit protokollieren. Sie liegen zwischen zwei Datenpunkten. Liegt ein Ereignis auf derselben ms wie ein Datenpunkt, verarbeitet `RideComputer.compute` das Ereignis zuerst (nur Stop danach).
@@ -32,15 +32,17 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** REC-2, REC-5, REC-6 · **Fertig, wenn:** Tests decken Pause, fehlende Werte und Aussetzer ab.
 
-### [T] AP02 GPS und sichere Aufzeichnung (M)
-1. [T] Berechtigungen und Vordergrunddienst (Test auf dem Handy offen)
-2. [T] Anhängendes Protokoll, Wiederherstellung nach Abbruch (Test auf dem Handy offen)
-3. [T] Start, Pause, Runde, Beenden mit einfacher Oberfläche
+### [x] AP02 GPS und sichere Aufzeichnung (M)
+1. [x] Berechtigungen und Vordergrunddienst
+2. [x] Anhängendes Protokoll, Wiederherstellung nach Abbruch
+3. [x] Start, Pause, Runde, Beenden mit einfacher Oberfläche
 
 **Deckt ab:** REC-1, REC-3, REC-4 · **Fertig, wenn:** nach erzwungenem Beenden während der Simulation fehlen höchstens 5 Sekunden.
 
 ### [~] AP03 Bluetooth-Grundlage und Puls (M)
-1. [ ] Suche, Kopplung, gespeicherte Sensoren
+1. [ ] Suche, Kopplung, gespeicherte Sensoren, geteilt in:
+   - 1a. [ ] Suche, Speichern, Benennen, Entfernen (Oberfläche und Speicher)
+   - 1b. [ ] Verbinden, Puls-Benachrichtigungen, Puls in den Datenpunkt
 2. [x] Puls auswerten, mit Tests aus Beispielbytes (`core/HeartRateParser`)
 3. [ ] Automatische Wiederverbindung, „--“ nach 3 Sekunden
 
