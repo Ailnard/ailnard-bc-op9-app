@@ -26,6 +26,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
   - Stil aus `@protomaps/basemaps` 5.7.2 (Kachelschema v4). Die Testkarte (Florenz, ursprünglich Schema v3) ist mit `tools/karte/testkarte_v4.mjs` auf v4 umgeschrieben. Schriften nur Zeichenbereiche 0–511 und 8192–8447; seltene Zeichen fehlen dann in Namen.
   - Karten liegen in `files/maps/`; ein Import heißt `karte-<Zeit>.pmtiles`, die Testkarte wird aus den Assets kopiert. Vor dem Import 500 MB Reserve.
   - Position kommt aus `RecordingService.status.last` (1 Hz), Richtung aus `core/HeadingTracker` (erst nach 10 m Bewegung). Der Pfeil wird zwischen den Punkten mit höchstens 10 Bildern/s animiert (`MAX_ANIMATION_FPS`, Akku).
+  - Die Kartenseite ist seit AP08.4 geteilt: oben 60 % Karte, unten 6 Felder (Vorgabe Tempo, 3-s-Leistung, Puls, Trittfrequenz, Distanz, Fahrzeit). Eine Karte über die ganze Höhe gibt es nicht mehr. Die Position steht im unteren Drittel des Kartenteils.
   - Auf der Wischseite hat die Karte keine Gesten (Überlagerung in `MapPage`), Zoom fest 15. Die Kartenseite dunkelt wie die Datenseiten ab.
   - APK: native MapLibre-Bibliotheken nur arm64-v8a und x86_64; Debug-APK jetzt 54 MB.
 - **Merkposten Export und Akku (AP06, AP07):**
@@ -125,6 +126,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
    - 3a. [x] `core`: Fahrtrichtung aus aufeinanderfolgenden Positionen, Einstellung „Karte nach Norden“ im Speicherformat (`core/HeadingTracker`, neue Richtung erst nach 10 m; `DisplaySettings.mapNorthUp`)
    - 3b. [T] Kartenseite beim Wischen vor dem Menü: Position im unteren Drittel, Norden oder Fahrtrichtung, helles Design mit dem Sonnendesign, OSM-Hinweis (`map/MapPage.kt`, `map/OfflineMap.kt`; Schalter „Karte nach Norden“ in „Datenseiten und Zonen“)
 
+4. [T] Kartenseite: oben 60 % Karte (später Navigation), unten 40 % mit sechs Feldern in 3 Zeilen × 2, Felder einstellbar (Wunsch Simon; `DisplaySettings.mapFields`, `pages/FieldRows`, Einstellung „Kartenseite: 6 Felder“)
 **Deckt ab:** KAR-1, KAR-2, AKK-4
 
 ### [ ] AP09 GPX-Route (M)

@@ -2,6 +2,8 @@ package io.github.ailnard.bikecomputer.map
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -19,19 +21,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.ailnard.bikecomputer.core.DataField
 import io.github.ailnard.bikecomputer.core.HeadingTracker
+import io.github.ailnard.bikecomputer.pages.Divider
+import io.github.ailnard.bikecomputer.pages.FieldRows
+import io.github.ailnard.bikecomputer.pages.PageSnapshot
 import io.github.ailnard.bikecomputer.recording.RecordingService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Kartenseite beim Wischen, vor dem Menü (KAR-2): eigene Position im unteren Drittel,
+ * Kartenseite beim Wischen, vor dem Menü: oben 60 % Karte (später Navigation), unten 40 %
+ * mit sechs Feldern in 3 Zeilen × 2 ([fields]). Auf der Karte (KAR-2): eigene Position im unteren Drittel,
  * Karte nach Norden oder in Fahrtrichtung, hell im Sonnendesign. Die Position kommt aus
  * dem Aufzeichnungsdienst; ohne laufende Fahrt zeigt die Seite die Mitte der Karte.
  * Wird nur komponiert, solange die Seite sichtbar ist (AKK-4).
  */
 @Composable
-fun MapPage(light: Boolean, northUp: Boolean) {
+fun MapPage(light: Boolean, northUp: Boolean, fields: List<DataField>, snapshot: PageSnapshot) {
     val context = LocalContext.current
     var active by remember { mutableStateOf<MapFiles.MapFile?>(null) }
     var style by remember { mutableStateOf<String?>(null) }
@@ -61,7 +68,26 @@ fun MapPage(light: Boolean, northUp: Boolean) {
     }
 
     val textColor = if (light) Color.DarkGray else Color.Gray
-    Box(Modifier.fillMaxSize().background(if (light) Color.White else Color.Black)) {
+    Column(Modifier.fillMaxSize()) {
+        MapArea(active, style, error, position, status.running, northUp, light, textColor, Modifier.fillMaxWidth().weight(0.6f))
+        Divider(horizontal = true)
+        FieldRows(fields.chunked(2), snapshot, Modifier.fillMaxWidth().weight(0.4f))
+    }
+}
+
+@Composable
+private fun MapArea(
+    active: MapFiles.MapFile?,
+    style: String?,
+    error: String?,
+    position: MapPosition?,
+    running: Boolean,
+    northUp: Boolean,
+    light: Boolean,
+    textColor: Color,
+    modifier: Modifier,
+) {
+    Box(modifier.background(if (light) Color.White else Color.Black)) {
         val a = active
         val s = style
         if (a != null && s != null) {
@@ -77,7 +103,7 @@ fun MapPage(light: Boolean, northUp: Boolean) {
         error?.let { Text("Karte nicht verfügbar: $it", Modifier.align(Alignment.Center).padding(24.dp), color = textColor) }
         if (position == null && error == null) {
             Text(
-                if (status.running) "Warte auf GPS …" else "Keine Fahrt: Position erst nach dem Start",
+                if (running) "Warte auf GPS …" else "Keine Fahrt: Position erst nach dem Start",
                 Modifier.align(Alignment.TopCenter).padding(12.dp),
                 color = textColor,
                 style = MaterialTheme.typography.bodyMedium,

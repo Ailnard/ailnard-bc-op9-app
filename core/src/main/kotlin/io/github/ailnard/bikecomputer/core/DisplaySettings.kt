@@ -18,6 +18,8 @@ data class DisplaySettings(
     val dimAfterS: Int = 8,
     /** Karte nach Norden statt in Fahrtrichtung (KAR-2). */
     val mapNorthUp: Boolean = false,
+    /** Felder unter der Karte auf der Kartenseite, genau [MAP_FIELD_COUNT] (3 Zeilen × 2). */
+    val mapFields: List<DataField> = DEFAULT_MAP_FIELDS,
 ) {
     val powerZones: ZoneModel? get() = ftp?.let { ZoneModel(it, powerBounds) }
     val heartRateZones: ZoneModel? get() = maxHeartRate?.let { ZoneModel(it, heartRateBounds) }
@@ -32,6 +34,7 @@ data class DisplaySettings(
         appendLine("saver=" + saverFields.joinToString(",") { it.name })
         appendLine("dim=$dimAfterS")
         if (mapNorthUp) appendLine("mapnorth=1")
+        appendLine("mapfields=" + mapFields.joinToString(",") { it.name })
         for (p in pages) appendLine("page=" + p.joinToString(",") { it.name })
     }
 
@@ -42,6 +45,13 @@ data class DisplaySettings(
         val MAX_HR_RANGE = 100..230
         val SAVER_FIELD_COUNT = 2..3
         val DIM_RANGE = 0..120
+
+        const val MAP_FIELD_COUNT = 6
+        val DEFAULT_MAP_FIELDS = listOf(
+            DataField.SPEED, DataField.POWER_3S,
+            DataField.HEART_RATE, DataField.CADENCE,
+            DataField.DISTANCE, DataField.MOVING_TIME,
+        )
 
         val DEFAULT_SAVER_FIELDS = listOf(DataField.POWER_3S, DataField.HEART_RATE, DataField.SPEED)
 
@@ -77,6 +87,7 @@ data class DisplaySettings(
                     "sun" -> s = s.copy(sunDesign = value.trim() == "1")
                     "page" -> parsePage(value)?.let { if (pages.size < MAX_PAGES) pages += it }
                     "saver" -> parsePage(value)?.takeIf { it.size in SAVER_FIELD_COUNT }?.let { s = s.copy(saverFields = it) }
+                    "mapfields" -> parsePage(value)?.takeIf { it.size == MAP_FIELD_COUNT }?.let { s = s.copy(mapFields = it) }
                     "mapnorth" -> s = s.copy(mapNorthUp = value.trim() == "1")
                     "dim" -> value.trim().toIntOrNull()?.takeIf { it in DIM_RANGE }?.let { s = s.copy(dimAfterS = it) }
                 }

@@ -139,7 +139,9 @@ fun MainPager(menu: @Composable () -> Unit) {
             page < mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
                 DataPage(pages[page - 1], snapshot, page, pageCount - 1, locked) { locked = it }
             }
-            page == mapPage -> MapPage(light = settings.sunDesign, northUp = settings.mapNorthUp)
+            page == mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
+                MapPage(light = settings.sunDesign, northUp = settings.mapNorthUp, fields = settings.mapFields, snapshot = snapshot)
+            }
             else -> menu()
         }
     }

@@ -101,7 +101,14 @@ fun DataPage(
 ) {
     Column(Modifier.fillMaxSize().background(LocalPageColors.current.background)) {
         StatusLine(snapshot, pageIndex, pageCount, locked, onLock)
-        val rows = layoutRows(fields.take(8))
+        FieldRows(layoutRows(fields.take(8)), snapshot, Modifier.fillMaxWidth().weight(1f))
+    }
+}
+
+/** Felder in Zeilen, alle Zeilen gleich hoch, mit Trennlinien. Auch für die Kartenseite. */
+@Composable
+fun FieldRows(rows: List<List<DataField>>, snapshot: PageSnapshot, modifier: Modifier) {
+    Column(modifier.background(LocalPageColors.current.background)) {
         rows.forEachIndexed { r, row ->
             if (r > 0) Divider(horizontal = true)
             Row(Modifier.fillMaxWidth().weight(1f)) {
@@ -125,7 +132,7 @@ fun layoutRows(fields: List<DataField>): List<List<DataField>> {
 }
 
 @Composable
-private fun Divider(horizontal: Boolean) {
+internal fun Divider(horizontal: Boolean) {
     val size = if (horizontal) Modifier.fillMaxWidth().height(1.dp) else Modifier.fillMaxHeight().width(1.dp)
     Box(size.background(LocalPageColors.current.divider))
 }

@@ -97,6 +97,13 @@ fun SettingsScreen(onBack: () -> Unit) {
             }
         }
 
+        Text("Kartenseite: 6 Felder unter der Karte", style = MaterialTheme.typography.titleMedium)
+        s.mapFields.forEachIndexed { f, field ->
+            FieldPicker(f + 1, field) { chosen ->
+                update { it.copy(mapFields = it.mapFields.mapIndexed { i, old -> if (i == f) chosen else old }) }
+            }
+        }
+
         Section("Seiten")
         s.pages.forEachIndexed { p, fields ->
             Row(verticalAlignment = Alignment.CenterVertically) {

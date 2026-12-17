@@ -80,6 +80,24 @@ class DisplaySettingsSaverTest {
     }
 
     @Test
+    fun mapFieldsRoundTripAndNeedExactlySix() {
+        val six = listOf(
+            DataField.CLOCK, DataField.ALTITUDE, DataField.GRADE,
+            DataField.ASCENT, DataField.AVG_SPEED, DataField.POWER,
+        )
+        val s = DisplaySettings(mapFields = six)
+        assertEquals(s, DisplaySettings.decode(s.encode()))
+        assertEquals(DisplaySettings.DEFAULT_MAP_FIELDS, DisplaySettings.decode("").mapFields)
+        // Zu wenige, zu viele oder unbekannte Felder: Vorgabe
+        assertEquals(DisplaySettings.DEFAULT_MAP_FIELDS, DisplaySettings.decode("mapfields=SPEED,POWER").mapFields)
+        assertEquals(
+            DisplaySettings.DEFAULT_MAP_FIELDS,
+            DisplaySettings.decode("mapfields=" + (six + DataField.SPEED).joinToString(",") { it.name }).mapFields,
+        )
+        assertEquals(6, DisplaySettings.DEFAULT_MAP_FIELDS.size)
+    }
+
+    @Test
     fun invalidSaverAndDimFallBack() {
         val d = DisplaySettings.decode("saver=SPEED\ndim=999")
         assertEquals(DisplaySettings.DEFAULT_SAVER_FIELDS, d.saverFields)
