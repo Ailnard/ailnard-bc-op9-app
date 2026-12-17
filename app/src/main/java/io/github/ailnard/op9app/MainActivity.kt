@@ -172,7 +172,9 @@ fun HomeScreen(
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Hello World", style = MaterialTheme.typography.headlineLarge)
+        Text("Hallo OP9 Pro!", style = MaterialTheme.typography.headlineLarge)
+        Spacer(Modifier.height(4.dp))
+        Text("Per OTA-Update installiert", style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(8.dp))
         Text(
             "Version ${BuildConfig.VERSION_NAME}",
