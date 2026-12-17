@@ -6,3 +6,6 @@ Jede neue Abhängigkeit bekommt hier einen Satz Begründung (Lastenheft, Kapitel
 |---|---|---|
 | 2026-12-17 | Installation über Google Play (interner Test), GitHub-APK mit Selbst-Update als Rückfallweg | Gearbeitet wird in Cloud-Sitzungen ohne USB-Zugang zum Handy. Abgefragt werden nur Versionsdaten, Fahrtdaten verlassen das Gerät nicht. |
 | 2026-12-17 | Pakete auf eigenem Zweig, `main` nur mit Simons Zustimmung | Jeder Push auf `main` geht ohne Freigabe von Hand als Play-Update an das Handy. |
+| 2026-12-17 | Kotlin-JVM-Plugin 2.1.0 für `core` | Dieselbe Kotlin-Version wie in `app`, damit `core` ohne Android gebaut und getestet werden kann. |
+| 2026-12-17 | JUnit 4.13.2 (nur Tests) | Standard-Testframework, läuft in `core` ohne Android. |
+| 2026-12-17 | minSdk 31 statt 26 | Lastenheft Kapitel 2. Das OnePlus 9 Pro läuft mit Android 13 oder neuer. |

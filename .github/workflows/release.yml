@@ -29,6 +29,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
+      - name: Tests (core)
+        run: ./gradlew --no-daemon :core:test
+
       - name: Decode signing key
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}

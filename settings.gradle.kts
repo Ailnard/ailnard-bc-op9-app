@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "op9-app"
-include(":app")
+include(":app", ":core")

@@ -19,7 +19,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.ailnard.bikecomputer"
-        minSdk = 26
+        minSdk = 31
         targetSdk = 36
         versionCode = buildNumber
         versionName = "1.0.$buildNumber"
@@ -66,6 +66,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.15.0")
