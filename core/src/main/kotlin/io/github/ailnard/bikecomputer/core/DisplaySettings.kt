@@ -10,6 +10,8 @@ data class DisplaySettings(
     val maxHeartRate: Int? = null,
     val powerBounds: List<Double> = ZoneModel.POWER_BOUNDS,
     val heartRateBounds: List<Double> = ZoneModel.HEART_RATE_BOUNDS,
+    /** Helles Sonnendesign statt Schwarz (ANZ-3). */
+    val sunDesign: Boolean = false,
 ) {
     val powerZones: ZoneModel? get() = ftp?.let { ZoneModel(it, powerBounds) }
     val heartRateZones: ZoneModel? get() = maxHeartRate?.let { ZoneModel(it, heartRateBounds) }
@@ -20,6 +22,7 @@ data class DisplaySettings(
         maxHeartRate?.let { appendLine("maxhr=$it") }
         appendLine("powerzones=" + powerBounds.joinToString(",") { fmt(it) })
         appendLine("hrzones=" + heartRateBounds.joinToString(",") { fmt(it) })
+        if (sunDesign) appendLine("sun=1")
         for (p in pages) appendLine("page=" + p.joinToString(",") { it.name })
     }
 
@@ -58,6 +61,7 @@ data class DisplaySettings(
                     "maxhr" -> s = s.copy(maxHeartRate = value.trim().toIntOrNull()?.takeIf { it in MAX_HR_RANGE })
                     "powerzones" -> parseBounds(value, ZoneModel.POWER_BOUNDS.size)?.let { s = s.copy(powerBounds = it) }
                     "hrzones" -> parseBounds(value, ZoneModel.HEART_RATE_BOUNDS.size)?.let { s = s.copy(heartRateBounds = it) }
+                    "sun" -> s = s.copy(sunDesign = value.trim() == "1")
                     "page" -> parsePage(value)?.let { if (pages.size < MAX_PAGES) pages += it }
                 }
             }

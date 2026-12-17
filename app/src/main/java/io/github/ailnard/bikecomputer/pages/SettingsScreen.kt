@@ -19,6 +19,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +50,12 @@ fun SettingsScreen(onBack: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onBack) { Text("Zurück") }
             Text("Datenseiten und Zonen", style = MaterialTheme.typography.titleLarge)
+        }
+
+        Section("Design")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Helles Sonnendesign", modifier = Modifier.weight(1f))
+            Switch(checked = s.sunDesign, onCheckedChange = { on -> update { it.copy(sunDesign = on) } })
         }
 
         Section("Leistung")

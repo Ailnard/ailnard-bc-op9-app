@@ -16,7 +16,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,6 +41,19 @@ import io.github.ailnard.bikecomputer.core.RideState
 import io.github.ailnard.bikecomputer.core.RideStats
 import io.github.ailnard.bikecomputer.recording.RecordingService
 import kotlinx.coroutines.delay
+
+/** Farben der Datenseiten: reines Schwarz oder helles Sonnendesign (ANZ-3). */
+data class PageColors(val background: Color, val value: Color, val label: Color, val divider: Color) {
+    companion object {
+        val BLACK = PageColors(Color.Black, Color.White, Color(0xFFBBBBBB), Color(0xFF333333))
+        val SUN = PageColors(Color.White, Color.Black, Color(0xFF444444), Color(0xFFBBBBBB))
+    }
+}
+
+val LocalPageColors = staticCompositionLocalOf { PageColors.BLACK }
+
+/** Mindestgröße für Bedienflächen, 14 mm (ANZ-5). */
+val TOUCH_MIN = (14 / 25.4 * 160).dp
 
 /** Was eine Datenseite zeichnet: ein Abzug der Werte zu einem Sekundentakt. */
 data class PageSnapshot(val stats: RideStats?, val ctx: DisplayContext, val simulated: Boolean)
@@ -73,9 +91,16 @@ private fun takeSnapshot(context: Context): PageSnapshot {
 
 /** Eine Datenseite mit 1 bis 8 Feldern auf reinem Schwarz (ANZ-1, ANZ-3). */
 @Composable
-fun DataPage(fields: List<DataField>, snapshot: PageSnapshot, pageIndex: Int, pageCount: Int) {
-    Column(Modifier.fillMaxSize().background(Color.Black)) {
-        StatusLine(snapshot, pageIndex, pageCount)
+fun DataPage(
+    fields: List<DataField>,
+    snapshot: PageSnapshot,
+    pageIndex: Int,
+    pageCount: Int,
+    locked: Boolean,
+    onLock: (Boolean) -> Unit,
+) {
+    Column(Modifier.fillMaxSize().background(LocalPageColors.current.background)) {
+        StatusLine(snapshot, pageIndex, pageCount, locked, onLock)
         val rows = layoutRows(fields.take(8))
         rows.forEachIndexed { r, row ->
             if (r > 0) Divider(horizontal = true)
@@ -102,11 +127,12 @@ fun layoutRows(fields: List<DataField>): List<List<DataField>> {
 @Composable
 private fun Divider(horizontal: Boolean) {
     val size = if (horizontal) Modifier.fillMaxWidth().height(1.dp) else Modifier.fillMaxHeight().width(1.dp)
-    Box(size.background(Color(0xFF333333)))
+    Box(size.background(LocalPageColors.current.divider))
 }
 
 @Composable
-private fun StatusLine(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int) {
+private fun StatusLine(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int, locked: Boolean, onLock: (Boolean) -> Unit) {
+    val colors = LocalPageColors.current
     val state = when (snapshot.stats?.state) {
         RideState.ACTIVE -> "Läuft"
         RideState.MANUAL_PAUSE -> "Pause"
@@ -114,12 +140,37 @@ private fun StatusLine(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int) {
         RideState.STOPPED -> "Beendet"
         RideState.IDLE, null -> "Keine Fahrt"
     } + if (snapshot.simulated) " · Simulator" else ""
+    var hint by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        Modifier.fillMaxWidth().height(TOUCH_MIN).padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(state, color = Color.White, fontSize = 14.sp)
-        Text("Seite ${pageIndex + 1}/$pageCount", color = Color.White, fontSize = 14.sp)
+        Column(Modifier.weight(1f)) {
+            Text(state, color = colors.value, fontSize = 16.sp)
+            Text(
+                if (hint) "Zum Entsperren lang drücken" else "Seite ${pageIndex + 1}/$pageCount",
+                color = colors.label, fontSize = 14.sp,
+            )
+        }
+        // Sperre gegen Regentropfen (ANZ-5): Tippen sperrt, Entsperren nur durch langes Drücken.
+        Box(
+            Modifier.fillMaxHeight().width(TOUCH_MIN * 1.6f)
+                .background(if (locked) colors.value else colors.background)
+                .pointerInput(locked) {
+                    detectTapGestures(
+                        onTap = { if (locked) hint = true else onLock(true) },
+                        onLongPress = { if (locked) { hint = false; onLock(false) } },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (locked) "Gesperrt" else "Sperren",
+                color = if (locked) colors.background else colors.value,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
     }
 }
 
@@ -133,11 +184,11 @@ private fun FieldCell(field: DataField, snapshot: PageSnapshot, modifier: Modifi
     val zoneColor = value.zone?.let { zoneColor(it, zones?.count ?: 7) }
     Row(modifier) {
         // Zonen haben Farbe und Zahl (ANZ-4): Farbbalken links, Zahl in der Beschriftung.
-        Box(Modifier.width(8.dp).fillMaxHeight().background(zoneColor ?: Color.Black))
+        Box(Modifier.width(8.dp).fillMaxHeight().background(zoneColor ?: LocalPageColors.current.background))
         Column(Modifier.fillMaxSize().padding(start = 4.dp, end = 8.dp, top = 2.dp)) {
             val label = field.label + (value.zone?.let { "  Z$it" } ?: "") +
                 if (value.unit.isNotEmpty()) "  ${value.unit}" else ""
-            Text(label, color = Color(0xFFBBBBBB), fontSize = 14.sp, maxLines = 1)
+            Text(label, color = LocalPageColors.current.label, fontSize = 14.sp, maxLines = 1)
             FittedNumber(value.text, Modifier.fillMaxWidth().weight(1f))
         }
     }
@@ -157,7 +208,7 @@ private fun FittedNumber(text: String, modifier: Modifier) {
             constraints.maxHeight.toFloat() / ref.size.height,
         )
         val size = with(density) { (100.sp.toPx() * scale).toSp() }
-        Text(text, style = base.copy(fontSize = size, lineHeight = size), color = Color.White, maxLines = 1, softWrap = false)
+        Text(text, style = base.copy(fontSize = size, lineHeight = size), color = LocalPageColors.current.value, maxLines = 1, softWrap = false)
     }
 }
 

@@ -14,6 +14,7 @@ class DisplaySettingsTest {
             maxHeartRate = 188,
             powerBounds = listOf(55.0, 75.0, 90.0, 105.0, 120.0, 150.5),
             heartRateBounds = listOf(65.0, 75.0, 82.0, 89.0),
+            sunDesign = true,
         )
         assertEquals(s, DisplaySettings.decode(s.encode()))
     }
@@ -23,6 +24,7 @@ class DisplaySettingsTest {
         val s = DisplaySettings.decode("")
         assertEquals(DisplaySettings.DEFAULT_PAGES, s.pages)
         assertNull(s.ftp)
+        assertEquals(false, s.sunDesign)
         assertNull(s.powerZones) // ohne FTP keine Zonen
         assertEquals(ZoneModel.POWER_BOUNDS, s.powerBounds)
     }

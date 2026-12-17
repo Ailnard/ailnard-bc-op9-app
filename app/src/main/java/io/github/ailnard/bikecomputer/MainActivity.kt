@@ -17,6 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import io.github.ailnard.bikecomputer.pages.LocalPageColors
+import io.github.ailnard.bikecomputer.pages.PageColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,26 +90,37 @@ class MainActivity : ComponentActivity() {
 fun MainPager(menu: @Composable () -> Unit) {
     val context = LocalContext.current
     remember { DisplaySettingsStore.load(context); true }
-    val pages = DisplaySettingsStore.settings.collectAsState().value.pages
+    val settings = DisplaySettingsStore.settings.collectAsState().value
+    val pages = settings.pages
+    var locked by rememberSaveable { mutableStateOf(false) }
     val pagerState = rememberPagerState(
         initialPage = if (RecordingService.status.value.running) 0 else pages.size,
         pageCount = { pages.size + 1 },
     )
     val snapshot = rememberPageSnapshot()
-    HorizontalPager(pagerState, Modifier.fillMaxSize().safeDrawingPadding()) { page ->
-        if (page < pages.size) DataPage(pages[page], snapshot, page, pages.size) else menu()
+    // Gesperrt: kein Wischen, die Seite bleibt stehen (ANZ-5).
+    CompositionLocalProvider(LocalPageColors provides if (settings.sunDesign) PageColors.SUN else PageColors.BLACK) {
+        HorizontalPager(pagerState, Modifier.fillMaxSize().safeDrawingPadding(), userScrollEnabled = !locked) { page ->
+            if (page < pages.size) {
+                DataPage(pages[page], snapshot, page, pages.size, locked) { locked = it }
+            } else {
+                menu()
+            }
+        }
     }
 }
 
-/** Reines Schwarz mit weißer Schrift (OLED, ANZ-3). Das helle Sonnendesign folgt in AP05. */
+/** Reines Schwarz mit weißer Schrift (OLED) oder helles Sonnendesign (ANZ-3). */
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    val colors = darkColorScheme(
-        background = Color.Black,
-        surface = Color.Black,
-        onBackground = Color.White,
-        onSurface = Color.White,
-    )
+    val context = LocalContext.current
+    remember { DisplaySettingsStore.load(context); true }
+    val sun = DisplaySettingsStore.settings.collectAsState().value.sunDesign
+    val colors = if (sun) {
+        lightColorScheme(background = Color.White, surface = Color.White, onBackground = Color.Black, onSurface = Color.Black)
+    } else {
+        darkColorScheme(background = Color.Black, surface = Color.Black, onBackground = Color.White, onSurface = Color.White)
+    }
     MaterialTheme(colorScheme = colors, content = content)
 }
 

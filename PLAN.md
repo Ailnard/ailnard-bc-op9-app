@@ -7,14 +7,14 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP05.3 (Sonnendesign, Sperre). AP05.1 und AP05.2 sind auf `main`. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
+- **Nächster Schritt:** AP06. AP05 fertig auf dem Paketzweig, AP05.1 und AP05.2 sind auf `main`, AP05.3 noch nicht. Test AP05 durch Simon steht aus. AP03 und AP04 sind auf `main`. Test durch Simon steht aus: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
 - **Merkposten Datenseiten (AP05):**
   - `rememberPageSnapshot` liest Werte nur auf die volle Sekunde (AKK-1); Seiten zeichnen nur bei neuem Abzug.
   - Ohne eingetragene FTP bzw. Maximalpuls gibt es keine Zonen (Feld zeigt „–“).
   - Ziffernhöhe bei 4 Feldern nur gerechnet (≈ 21 mm), nicht gemessen. Lange Werte wie „1:01:01“ werden kleiner, deshalb steht die Fahrzeit nicht auf der 4er-Seite.
-  - Start, Pause, Runde und Beenden gibt es nur auf der letzten Seite (Menü). Große Bedienflächen und Sperre folgen in AP05.3.
+  - Start, Pause, Runde und Beenden gibt es nur auf der letzten Seite (Menü). Die Sperre-Fläche ist 14 mm hoch (88 dp), die Knöpfe im Menü sind kleiner, dort wird bei der Fahrt nicht getippt.
 - **Merkposten Sensoren (AP03):**
   - `RecordingService` verbindet beim Start alle gekoppelten Pulsgurte (`SensorConnections`, verbindet nach Abbruch selbst neu). Der Puls kommt über `FreshValue` (3 s) in jeden GPS-Datenpunkt; im Simulator-Modus ersetzt ein echter Gurt den simulierten Puls.
   - Datenpunkte entstehen nur mit GPS-Fix. Ohne Fix (drinnen, Tunnel) werden auch Puls, Leistung und Trittfrequenz nicht aufgezeichnet. Ein eigener 1-Hz-Takt im Dienst würde das lösen. In AP04 bewusst nicht umgesetzt (außerhalb des Pakets); Entscheidung durch Simon offen.
@@ -66,14 +66,14 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** SEN-4 bis SEN-6 · **Test Simon:** Werte mit der Uhr vergleichen.
 
-### [ ] AP05 Datenseiten (M)
+### [T] AP05 Datenseiten (M)
 1. [T] Felder und Seiten mit schwarzem Design, geteilt in:
    - 1a. [x] `core`: Feldkatalog mit Formatierung (fehlend = „–“), Zonen aus FTP/Maximalpuls, Steigung im `RideComputer` (`core/DataField`, `core/Zones`; Leistungszone aus 3-s-Leistung)
    - 1b. [T] Oberfläche: Seiten wischen, Raster mit 1 bis 8 Feldern, Ziffern ≥ 15 mm bei 4 Feldern, Zonen mit Farbe und Zahl, höchstens 1 Neuzeichnung pro Sekunde, feste Standardseiten (`pages/DataPages.kt`; letzte Seite = bisheriges Menü)
 2. [T] Seiten belegen, FTP, Maximalpuls und Zonen einstellen, geteilt in:
    - 2a. [x] `core`: Anzeige-Einstellungen (Seiten, FTP, Maximalpuls, Zonengrenzen) mit Prüfung und Speicherformat (`core/DisplaySettings`)
    - 2b. [T] Einstellungsseite in der App, gespeichert in SharedPreferences, Datenseiten nutzen sie (`pages/SettingsScreen.kt`, Menü „Datenseiten und Zonen“)
-3. [ ] Sonnendesign, Sperre
+3. [T] Sonnendesign (Schalter in „Datenseiten und Zonen“), Sperre (Feld oben rechts: Tippen sperrt, lang drücken entsperrt; gesperrt kein Wischen)
 
 **Deckt ab:** ANZ-1 bis ANZ-6, AKK-1 · **Test Simon:** Ablesbarkeit draußen am Lenker.
 
