@@ -64,7 +64,8 @@ object RouteStore {
      */
     fun import(context: Context, uri: Uri): GpxRoute {
         val dir = dir(context)
-        val temp = File(dir, "import.tmp")
+        // Eigene Temp-Datei je Vorgang: Import und Neuberechnung können gleichzeitig laufen.
+        val temp = File.createTempFile("import", ".tmp", dir)
         try {
             val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Datei lässt sich nicht öffnen")
             input.use { inp ->
@@ -81,29 +82,39 @@ object RouteStore {
                 }
             }
             val route = temp.inputStream().use { GpxParser.parse(it) }
-            File(dir, TURNS_FILE).delete()
-            if (!temp.renameTo(File(dir, FILE))) throw IOException("Route konnte nicht gespeichert werden")
-            loaded = true
-            _turns.value = emptyList()
-            _route.value = route
+            synchronized(this) {
+                File(dir, TURNS_FILE).delete()
+                if (!temp.renameTo(File(dir, FILE))) throw IOException("Route konnte nicht gespeichert werden")
+                loaded = true
+                _turns.value = emptyList()
+                _route.value = route
+            }
             return route
         } finally {
             temp.delete()
         }
     }
 
-    /** Macht eine berechnete Route (z. B. von BRouter) mit ihren Hinweisen zur aktiven Route. Wirft [IOException]. */
-    fun replace(context: Context, route: GpxRoute, turns: List<TurnInstruction>) {
+    /**
+     * Macht eine berechnete Route (z. B. von BRouter) mit ihren Hinweisen zur aktiven Route. Wirft [IOException].
+     * Mit [onlyIfActive] nur, wenn diese Route noch aktiv ist (Neuberechnung); sonst Rückgabe `false`.
+     * Prüfung und Austausch geschehen unter derselben Sperre wie der Import.
+     */
+    fun replace(context: Context, route: GpxRoute, turns: List<TurnInstruction>, onlyIfActive: GpxRoute? = null): Boolean {
         val dir = dir(context)
-        val temp = File(dir, "import.tmp")
+        val temp = File.createTempFile("route", ".tmp", dir)
         try {
             temp.writeText(GpxWriter.write(route))
-            File(dir, TURNS_FILE).delete()
-            if (!temp.renameTo(File(dir, FILE))) throw IOException("Route konnte nicht gespeichert werden")
-            File(dir, TURNS_FILE).writeText(TurnInstructions.write(route, turns))
-            loaded = true
-            _turns.value = turns
-            _route.value = route
+            synchronized(this) {
+                if (onlyIfActive != null && _route.value !== onlyIfActive) return false
+                File(dir, TURNS_FILE).delete()
+                if (!temp.renameTo(File(dir, FILE))) throw IOException("Route konnte nicht gespeichert werden")
+                File(dir, TURNS_FILE).writeText(TurnInstructions.write(route, turns))
+                loaded = true
+                _turns.value = turns
+                _route.value = route
+            }
+            return true
         } finally {
             temp.delete()
         }
@@ -120,7 +131,7 @@ object RouteStore {
         true
     }
 
-    fun remove(context: Context) {
+    fun remove(context: Context) = synchronized(this) {
         File(dir(context), FILE).delete()
         File(dir(context), TURNS_FILE).delete()
         loaded = true

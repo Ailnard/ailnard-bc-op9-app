@@ -441,8 +441,9 @@ class RecordingService : Service() {
                     BRouterRequest(plan.points, RoutingProfile.get(this@RecordingService).brouter, REROUTE_MAX_S),
                 )
                 val (newRoute, newTurns) = withContext(Dispatchers.Default) { Reroute.merge(route, oldTurns, plan, result) }
-                if (RouteStore.route.value !== route) return@launch // inzwischen andere Route
-                withContext(Dispatchers.IO) { RouteStore.replace(this@RecordingService, newRoute, newTurns) }
+                // Nur wenn die alte Route noch aktiv ist (z. B. kein GPX-Import inzwischen); geprüft unter der Sperre.
+                val replaced = withContext(Dispatchers.IO) { RouteStore.replace(this@RecordingService, newRoute, newTurns, onlyIfActive = route) }
+                if (!replaced) return@launch
                 val s = (SystemClock.elapsedRealtime() - t0) / 1000.0
                 val how = if (plan.target == RerouteTarget.DIRECT) "direkt zum Ziel" else "zurück zur Route"
                 Toast.makeText(this@RecordingService, String.format(Locale.GERMANY, "Neu berechnet in %.1f s, %s", s, how), Toast.LENGTH_LONG).show()
