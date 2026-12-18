@@ -186,7 +186,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 1. [ ] Einheiten anlegen, ändern, kopieren, geteilt in:
    - 1a. [x] `core`: Ziele in Watt und als Pulsbereich (`WorkoutStep`, Zielbereich für Puls, ZWO-Erweiterung `Watts`, `HrLow`/`HrHigh`); FTP nur noch für Ziele in % FTP nötig; Trainingsseite zeigt bei Pulsziel den Puls
    - 1b. [x] `core`: Editor-Modell mit Blöcken und Wiederholungen, Prüfung, Umwandlung von und zu `Workout`, ZWO-Schreiber (`core/WorkoutDraft`; Test: Schreiben und Zurücklesen, Import → Editor → Datei verlustfrei)
-   - 1c. [ ] Mehrere Einheiten (`files/workouts/*.zwo`): Import fügt hinzu, auswählen, kopieren, löschen
+   - 1c. [T] Mehrere Einheiten (`files/workouts/<id>.zwo`, `training/WorkoutStore`): Import fügt hinzu, Liste im Menü „Training“, Einheit öffnen, starten, kopieren („… (Kopie)“), löschen mit Rückfrage
    - 1d. [ ] Editor-Oberfläche: Name, Intervalle mit Art, Dauer, Ziel (W, % FTP, Puls, frei), Wiederholungsblöcke, Reihenfolge, Speichern
 
 **Deckt ab:** TRN-6 · **Danach Meilenstein M3.**
