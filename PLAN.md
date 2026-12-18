@@ -204,21 +204,24 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 ## Stufe 4: Navigation (M4)
 
 ### [ ] AP13 Routing anbinden (M)
-1. [ ] BRouter über die Dienst-Schnittstelle ansprechen, eine Route berechnen
-2. [ ] Abbiegehinweise in eigenes Format umwandeln
-3. [ ] GPX-Routen mit Hinweisen versehen
+Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid) mit geladenen Kacheln für Oberbayern und Schwaben (`E10_N45.rd5`, `E5_N45.rd5`).
+1. [ ] BRouter über die Dienst-Schnittstelle ansprechen, eine Route berechnen, geteilt in:
+   - 1a. [ ] `core`: Anfrage als Parameterliste (`lonlats`, `profile`, `trackFormat=json`, `timode`, `maxRunningTime`) und Leser für die GeoJSON-Antwort (Punkte mit Höhe, Länge, Rohhinweise `voicehints`, Fehlertext) (`core/BRouter`; Test mit gespeicherten Antworten)
+   - 1b. [ ] App: AIDL `IBRouterService` (MIT, aus BRouter übernommen), `<queries>` für `btools.routingapp`, `routing/BRouterClient` (binden, Aufruf im Hintergrund, Zeitlimit, Fehler „BRouter fehlt“, „Kacheln fehlen“); Menü „Route“ → „Mit BRouter neu berechnen“ (Start → Ziel der aktiven Route, Profil `fastbike`)
+2. [ ] Abbiegehinweise in eigenes Format umwandeln: `core/TurnInstruction` (Art, Ausfahrt im Kreisverkehr, Strecke ab Start, Winkel), Zuordnung der BRouter-Befehle, Hinweise mit der Route speichern (Begleitdatei neben `route.gpx`); Straßennamen liefert BRouter nicht, Feld bleibt `null`
+3. [ ] GPX-Routen mit Hinweisen versehen (Verfahren wählt Simon: BRouter entlang ausgedünnter GPX-Punkte, Hinweise auf die GPX-Linie übertragen, Geometrie als Rückfall)
 
 **Deckt ab:** NAV-2, Grundlage für NAV-1
 
 ### [ ] AP14 Abbiegehinweise (M)
-1. [ ] Zeitpunkt der Ansage nach Tempo, Tests im Simulator
-2. [ ] Anzeige, Ton, Display aufhellen, gemeinsame Seite mit Training
+1. [ ] `core/TurnAnnouncer`: nächster Hinweis aus `RouteMatcher`-Fortschritt, Vorankündigung und Ansage nach Zeit bis zur Abbiegung (etwa 200 m und 50 m bei 25 km/h, [ANNAHME]: 30 s und 8 s, mindestens 50 m bzw. 20 m), jede Stufe nur einmal; Tests mit dem Simulator
+2. [ ] Anzeige mit Pfeil, Entfernung und ggf. Straßenname, Ton, Display aufhellen (wie Sperre/Sparansicht, `core/Brightness`); Hinweisleiste auf Kartenseite und Trainingsseite (NAV-5)
 
 **Deckt ab:** NAV-1, NAV-5
 
 ### [ ] AP15 Neuberechnung und Zielwahl (M)
-1. [ ] Neuberechnung mit Wartezeit gegen ständiges Umplanen
-2. [ ] Ziel auf der Karte, Profile Rennrad und Gravel
+1. [ ] `core/RerouteController`: Auslöser ist die Abweichungswarnung (`OffRouteMonitor`, 40 m/5 s); Anfrage zurück zur Route (Wiedereinstieg vorn) oder direkt zum Ziel, je nachdem was kürzer ist ([ANNAHME]); höchstens eine Anfrage je 30 s, `maxRunningTime` 15 s (M4)
+2. [ ] Ziel durch langes Tippen auf die Karte, Profile Rennrad (`fastbike`) und Gravel (`gravel`), Wahl merken
 
 **Deckt ab:** NAV-3, NAV-4 · **Danach Meilenstein M4.**
 
