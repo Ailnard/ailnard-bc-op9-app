@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.ailnard.bikecomputer.core.TargetBand
 import io.github.ailnard.bikecomputer.core.Workout
+import io.github.ailnard.bikecomputer.core.WorkoutDraft
 import io.github.ailnard.bikecomputer.core.WorkoutStep
 import io.github.ailnard.bikecomputer.pages.DisplaySettingsStore
 import io.github.ailnard.bikecomputer.recording.RecordingService
@@ -55,6 +56,8 @@ fun TrainingScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val workouts by WorkoutStore.workouts.collectAsState()
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    /** Offener Editor: ID (`null` = neue Einheit) und Ausgangsstand. */
+    var editing by remember { mutableStateOf<Pair<String?, WorkoutDraft>?>(null) }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { WorkoutStore.load(context) } }
 
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
@@ -68,11 +71,23 @@ fun TrainingScreen(onBack: () -> Unit) {
         }
     }
 
+    editing?.let { (id, draft) ->
+        WorkoutEditor(draft, id) { saved ->
+            editing = null
+            if (saved != null) {
+                selectedId = saved
+                toast("Einheit gespeichert")
+            }
+        }
+        return
+    }
+
     val selected = selectedId?.let { id -> workouts.firstOrNull { it.id == id } }
     if (selected != null) {
         WorkoutDetail(
             selected,
             onBack = { selectedId = null },
+            onEdit = { editing = selected.id to WorkoutDraft.from(selected.workout) },
             onCopy = {
                 scope.launch {
                     val r = runCatching { withContext(Dispatchers.IO) { WorkoutStore.copy(context, selected.id) } }
@@ -95,12 +110,13 @@ fun TrainingScreen(onBack: () -> Unit) {
         Row(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("Zurück") }
             Spacer(Modifier.weight(1f))
+            TextButton(onClick = { editing = null to WorkoutDraft.template() }) { Text("Neu") }
             // ZWO hat keinen festen MIME-Typ, der Import prüft den Inhalt.
             TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("ZWO importieren") }
         }
         Text("Training", style = MaterialTheme.typography.headlineSmall)
         if (workouts.isEmpty()) {
-            Text("Keine Einheit. ZWO-Datei z. B. aus Zwift, TrainerRoad oder intervals.icu importieren.", Modifier.padding(vertical = 8.dp))
+            Text("Keine Einheit. Mit „Neu“ eine anlegen oder eine ZWO-Datei z. B. aus Zwift, TrainerRoad oder intervals.icu importieren.", Modifier.padding(vertical = 8.dp))
             return@Column
         }
         LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
@@ -123,6 +139,7 @@ internal fun summary(w: Workout) = "${TargetBand.formatRemaining(w.durationS.toD
 private fun WorkoutDetail(
     stored: StoredWorkout,
     onBack: () -> Unit,
+    onEdit: () -> Unit,
     onCopy: () -> Unit,
     onDelete: () -> Unit,
     onClose: () -> Unit,
@@ -138,6 +155,7 @@ private fun WorkoutDetail(
         Row(Modifier.fillMaxWidth()) {
             TextButton(onClick = onBack) { Text("Zurück") }
             Spacer(Modifier.weight(1f))
+            TextButton(onClick = onEdit) { Text("Ändern") }
             TextButton(onClick = onCopy) { Text("Kopieren") }
             if (!thisRunning) TextButton(onClick = { confirmDelete = true }) { Text("Löschen") }
         }
