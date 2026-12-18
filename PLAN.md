@@ -165,7 +165,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 ### [ ] AP11 Trainingsanzeige (M)
 1. [ ] Trainingsseite mit Zielbereich und Restzeit, geteilt in:
    - 1a. [x] `core`: Zielbereich (zu niedrig, im Ziel, zu hoch) mit Farbe und Symbol, Zeitformat (`core/TargetBand`)
-   - 1b. [ ] ZWO importieren (Menü „Training“), Einheit während der Fahrt starten, überspringen, wiederholen, anhalten, beenden (`training/…`, Takt im Aufzeichnungsdienst)
+   - 1b. [T] ZWO importieren (Menü „Training“), Einheit während der Fahrt starten und beenden (`training/WorkoutStore`, `WorkoutSession`, `TrainingScreen`; Sekundentakt im Aufzeichnungsdienst, Ende der Fahrt beendet die Einheit)
    - 1c. [ ] Trainingsseite: Ziel, 3-s-Leistung, Restzeit, nächstes Intervall; erscheint als erste Seite nach der Sparansicht, solange eine Einheit läuft
 2. [ ] Ton, Vibration, Display aufhellen 5 s vor jedem Wechsel, beim Wechsel und am Ende
 

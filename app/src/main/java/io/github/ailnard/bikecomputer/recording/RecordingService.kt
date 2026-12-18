@@ -32,6 +32,7 @@ import io.github.ailnard.bikecomputer.core.RideLog
 import io.github.ailnard.bikecomputer.core.RideStats
 import io.github.ailnard.bikecomputer.core.RouteMatch
 import io.github.ailnard.bikecomputer.route.RouteStore
+import io.github.ailnard.bikecomputer.training.WorkoutSession
 import io.github.ailnard.bikecomputer.core.Sample
 import io.github.ailnard.bikecomputer.core.SensorType
 import io.github.ailnard.bikecomputer.core.Simulator
@@ -127,6 +128,7 @@ class RecordingService : Service() {
     private var computer = RideComputer()
     private val routeGuide by lazy { RouteGuide(this) }
     private var routeJob: Job? = null
+    private var workoutJob: Job? = null
     private val locationListener = LocationListener { loc ->
         val sample = loc.toSample()
         onSample(withSensors(sample, simulated = false))
@@ -233,6 +235,18 @@ class RecordingService : Service() {
         startSensors()
         startBatteryLog()
         startRoute()
+        startWorkoutClock()
+    }
+
+    /** Takt der Trainingseinheit (TRN-5): jede volle Sekunde, unabhängig vom GPS. */
+    private fun startWorkoutClock() {
+        workoutJob?.cancel()
+        workoutJob = scope.launch {
+            while (true) {
+                delay(1000 - System.currentTimeMillis() % 1000)
+                WorkoutSession.tick()
+            }
+        }
     }
 
     /** Folgt der aktiven Route; ein Import oder Löschen während der Fahrt gilt sofort. */
@@ -349,6 +363,9 @@ class RecordingService : Service() {
         simulatorJob = null
         routeJob?.cancel()
         routeJob = null
+        workoutJob?.cancel()
+        workoutJob = null
+        WorkoutSession.stop()
         routeGuide.setRoute(null)
         getSystemService(LocationManager::class.java).removeUpdates(locationListener)
         wakeLock?.let { if (it.isHeld) it.release() }
