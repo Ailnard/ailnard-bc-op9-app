@@ -30,6 +30,8 @@ import io.github.ailnard.bikecomputer.core.RideComputer
 import io.github.ailnard.bikecomputer.core.RideEvent
 import io.github.ailnard.bikecomputer.core.RideLog
 import io.github.ailnard.bikecomputer.core.RideStats
+import io.github.ailnard.bikecomputer.core.RouteMatch
+import io.github.ailnard.bikecomputer.route.RouteStore
 import io.github.ailnard.bikecomputer.core.Sample
 import io.github.ailnard.bikecomputer.core.SensorType
 import io.github.ailnard.bikecomputer.core.Simulator
@@ -44,6 +46,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Was die Oberfläche über die laufende Aufzeichnung wissen muss. */
 data class RecordingStatus(
@@ -61,6 +64,10 @@ data class RecordingStatus(
     val offsetSupported: Boolean = false,
     /** Ergebnis des letzten Nullpunktabgleichs. */
     val offsetMessage: String? = null,
+    /** Position auf der importierten Route (KAR-3), `null` ohne Route oder GPS. */
+    val route: RouteMatch? = null,
+    /** Abweichung von der Route gemeldet und noch nicht zurück (KAR-4). */
+    val offRoute: Boolean = false,
 )
 
 /**
@@ -118,6 +125,8 @@ class RecordingService : Service() {
     private var log: RideLogFile? = null
     private var batteryReceiver: BroadcastReceiver? = null
     private var computer = RideComputer()
+    private val routeGuide by lazy { RouteGuide(this) }
+    private var routeJob: Job? = null
     private val locationListener = LocationListener { loc ->
         val sample = loc.toSample()
         onSample(withSensors(sample, simulated = false))
@@ -223,6 +232,16 @@ class RecordingService : Service() {
         if (simulated) startSimulator() else startGps()
         startSensors()
         startBatteryLog()
+        startRoute()
+    }
+
+    /** Folgt der aktiven Route; ein Import oder Löschen während der Fahrt gilt sofort. */
+    private fun startRoute() {
+        routeJob?.cancel()
+        routeJob = scope.launch {
+            withContext(Dispatchers.IO) { RouteStore.load(this@RecordingService) }
+            RouteStore.route.collect { routeGuide.setRoute(it) }
+        }
     }
 
     /**
@@ -286,7 +305,7 @@ class RecordingService : Service() {
         log?.let { runCatching { it.finish(stop) } }
         log = null
         computer.onEvent(stop)
-        _status.value = _status.value.copy(running = false, stats = computer.stats(stop.timeMs))
+        _status.value = _status.value.copy(running = false, stats = computer.stats(stop.timeMs), route = null, offRoute = false)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -296,8 +315,9 @@ class RecordingService : Service() {
         // Ohne Stop beendet (z. B. vom System): Protokoll bleibt zum Fortsetzen liegen.
         log?.close()
         log = null
-        _status.value = _status.value.copy(running = false)
+        _status.value = _status.value.copy(running = false, route = null, offRoute = false)
         scope.cancel()
+        routeGuide.release()
         super.onDestroy()
     }
 
@@ -327,6 +347,9 @@ class RecordingService : Service() {
         leftBalance.clear()
         simulatorJob?.cancel()
         simulatorJob = null
+        routeJob?.cancel()
+        routeJob = null
+        routeGuide.setRoute(null)
         getSystemService(LocationManager::class.java).removeUpdates(locationListener)
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
@@ -339,8 +362,12 @@ class RecordingService : Service() {
             Log.e(TAG, "Datenpunkt nicht gespeichert", e)
         }
         computer.onSample(sample)
+        val match = routeGuide.onSample(sample)
         val s = _status.value
-        _status.value = s.copy(sampleCount = s.sampleCount + 1, last = sample, stats = computer.stats(sample.timeMs))
+        _status.value = s.copy(
+            sampleCount = s.sampleCount + 1, last = sample, stats = computer.stats(sample.timeMs),
+            route = match, offRoute = routeGuide.offRoute,
+        )
     }
 
     @SuppressLint("MissingPermission") // Die Activity startet den Dienst erst nach erteilter Berechtigung.

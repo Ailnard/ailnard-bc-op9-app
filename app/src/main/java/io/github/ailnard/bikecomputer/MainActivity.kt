@@ -11,7 +11,14 @@ import androidx.lifecycle.lifecycleScope
 import io.github.ailnard.bikecomputer.route.RouteImport
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -143,26 +150,43 @@ fun MainPager(menu: @Composable () -> Unit) {
         )
     }
     val snapshot = rememberPageSnapshot()
-    val running = RecordingService.status.collectAsState().value.running
+    val status by RecordingService.status.collectAsState()
+    val running = status.running
     ScreenDimmer(active = running && loop.page(pagerState.currentPage) < pageCount - 1, dimAfterS = settings.dimAfterS)
     val pageColors = if (settings.sunDesign) PageColors.SUN else PageColors.BLACK
-    // Gesperrt: kein Wischen, die Seite bleibt stehen (ANZ-5).
-    HorizontalPager(pagerState, Modifier.fillMaxSize().safeDrawingPadding(), userScrollEnabled = !locked) { virtual ->
-        val page = loop.page(virtual)
-        when {
-            // Sparansicht immer schwarz, auch im Sonnendesign.
-            page == 0 -> CompositionLocalProvider(LocalPageColors provides PageColors.BLACK) {
-                DataPage(settings.saverFields, snapshot, 0, pageCount - 1, locked) { locked = it }
+    Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+        // Gesperrt: kein Wischen, die Seite bleibt stehen (ANZ-5).
+        HorizontalPager(pagerState, Modifier.fillMaxSize(), userScrollEnabled = !locked) { virtual ->
+            val page = loop.page(virtual)
+            when {
+                // Sparansicht immer schwarz, auch im Sonnendesign.
+                page == 0 -> CompositionLocalProvider(LocalPageColors provides PageColors.BLACK) {
+                    DataPage(settings.saverFields, snapshot, 0, pageCount - 1, locked) { locked = it }
+                }
+                page < mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
+                    DataPage(pages[page - 1], snapshot, page, pageCount - 1, locked) { locked = it }
+                }
+                page == mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
+                    MapPage(light = settings.sunDesign, northUp = settings.mapNorthUp, fields = settings.mapFields, snapshot = snapshot)
+                }
+                else -> menu()
             }
-            page < mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
-                DataPage(pages[page - 1], snapshot, page, pageCount - 1, locked) { locked = it }
-            }
-            page == mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
-                MapPage(light = settings.sunDesign, northUp = settings.mapNorthUp, fields = settings.mapFields, snapshot = snapshot)
-            }
-            else -> menu()
         }
+        // Abweichung von der Route über jeder Seite (KAR-4).
+        if (status.running && status.offRoute) OffRouteBanner(status.route?.offRouteM, Modifier.align(Alignment.TopCenter))
     }
+}
+
+@Composable
+private fun OffRouteBanner(distanceM: Double?, modifier: Modifier) {
+    Text(
+        "Route verlassen" + (distanceM?.let { " · ${it.roundToInt()} m" } ?: ""),
+        modifier.fillMaxWidth().background(Color(0xFFD00000)).padding(vertical = 16.dp),
+        color = Color.White,
+        fontSize = 28.sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /** Reines Schwarz mit weißer Schrift (OLED) oder helles Sonnendesign (ANZ-3). */

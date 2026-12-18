@@ -85,6 +85,7 @@ private fun takeSnapshot(context: Context): PageSnapshot {
         phoneBatteryPercent = battery,
         powerZones = settings.powerZones,
         heartRateZones = settings.heartRateZones,
+        route = status.route,
     )
     return PageSnapshot(status.stats, ctx, status.simulated)
 }

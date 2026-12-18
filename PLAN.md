@@ -138,7 +138,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 2. [x] Position auf der Route bestimmen. Tests mit Schleifen und doppelt befahrenen Strecken (`core/RouteMatcher`: Suchfenster um die letzte Position, sonst ganze Route)
 3. [ ] Abweichungswarnung, Reststrecke, Höhenprofil, geteilt in:
    - 3a. [x] `core`: Warnung über 40 m ab 5 s, Entwarnung unter 30 m (`core/OffRouteMonitor`); Felder „Reststrecke“ und „Rest-Höhenmeter“ (`DisplayContext.route`)
-   - 3b. [ ] Abgleich im Aufzeichnungsdienst (1 Hz, auch bei dunklem Display), Warnung als Banner, Vibration und Ton, Felder wählbar
+   - 3b. [T] Abgleich im Aufzeichnungsdienst (1 Hz, auch bei dunklem Display), Warnung als Banner, Vibration und Ton, Felder wählbar (`recording/RouteGuide`, Banner in `MainPager`; Test mit `docs/testroute-simulator.gpx`, Umweg nach etwa 10 min Simulatorfahrt, Ende-zu-Ende-Test `core/SimulatorRouteTest`)
    - 3c. [ ] Höhenprofil der Route mit aktueller Position auf der Kartenseite
 
 **Deckt ab:** KAR-3 bis KAR-5 · **Danach Meilenstein M2.**
