@@ -16,9 +16,10 @@ object WorkoutSession {
 
     data class Status(
         val workout: Workout,
-        val ftpW: Int,
+        /** `null`, wenn die Einheit keine Ziele in % FTP hat und keine FTP eingetragen ist. */
+        val ftpW: Int?,
         val state: WorkoutRunner.State,
-        /** Zielbereich jetzt, `null` ohne Ziel (frei, maximal) oder nach dem Ende. */
+        /** Zielbereich jetzt (Leistung oder Puls), `null` ohne Ziel (frei, maximal) oder nach dem Ende. */
         val band: TargetBand?,
     )
 
@@ -33,7 +34,7 @@ object WorkoutSession {
 
     val active: Boolean get() = runner != null
 
-    fun start(workout: Workout, ftpW: Int, nowMs: Long = System.currentTimeMillis()) {
+    fun start(workout: Workout, ftpW: Int?, nowMs: Long = System.currentTimeMillis()) {
         val r = WorkoutRunner(workout, ftpW)
         r.start(nowMs)
         runner = r
@@ -76,6 +77,6 @@ object WorkoutSession {
     private fun publish() {
         val r = runner ?: return
         val s = r.state()
-        _status.value = Status(r.workout, r.ftpW, s, s.targetW?.let { TargetBand.around(it) })
+        _status.value = Status(r.workout, r.ftpW, s, s.band)
     }
 }

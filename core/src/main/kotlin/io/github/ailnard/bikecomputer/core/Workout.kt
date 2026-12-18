@@ -10,9 +10,10 @@ import javax.xml.parsers.SAXParserFactory
 import kotlin.math.roundToInt
 
 /**
- * Ein Intervall einer Trainingseinheit (TRN-1). Ziele in Anteilen der FTP (0,75 = 75 %).
- * Bei einer Rampe gilt [startFtp] am Anfang und [endFtp] am Ende, dazwischen linear;
- * bei konstantem Ziel sind beide gleich. Ohne Ziel (freies Fahren, Maximalversuch) beide `null`.
+ * Ein Intervall einer Trainingseinheit (TRN-1, TRN-6). Das Ziel ist genau eins von:
+ * Anteil der FTP (0,75 = 75 %; bei einer Rampe gilt [startFtp] am Anfang und [endFtp] am Ende,
+ * dazwischen linear, bei konstantem Ziel sind beide gleich), feste Leistung [watts] oder
+ * Pulsbereich [hrLow] bis [hrHigh]. Ohne Ziel (freies Fahren, Maximalversuch) alles `null`.
  */
 data class WorkoutStep(
     val kind: Kind,
@@ -23,6 +24,11 @@ data class WorkoutStep(
     /** Bei Wiederholungsblöcken: 1-basierte Runde und Anzahl, sonst `null`. */
     val repeat: Int? = null,
     val repeats: Int? = null,
+    /** Feste Zielleistung in W (TRN-6), dann sind die FTP-Anteile `null`. */
+    val watts: Int? = null,
+    /** Pulsbereich in 1/min (TRN-6), beide gesetzt oder beide `null`. */
+    val hrLow: Int? = null,
+    val hrHigh: Int? = null,
 ) {
     enum class Kind(val label: String) {
         WARMUP("Einfahren"), STEADY("Konstant"), RAMP("Rampe"), ON("Intervall"), OFF("Erholung"),
@@ -37,13 +43,28 @@ data class WorkoutStep(
         return a + (b - a) * (offsetS / durationS).coerceIn(0.0, 1.0)
     }
 
-    /** Ziel in Watt bei [ftpW] (TRN-1), auf ganze Watt gerundet. */
-    fun targetWattsAt(offsetS: Double, ftpW: Int): Int? = targetFtpAt(offsetS)?.let { (it * ftpW).roundToInt() }
+    /** Ziel in Watt (TRN-1): feste Leistung oder Anteil der FTP bei [ftpW], auf ganze Watt gerundet. */
+    fun targetWattsAt(offsetS: Double, ftpW: Int?): Int? {
+        watts?.let { return it }
+        val f = targetFtpAt(offsetS) ?: return null
+        return ftpW?.let { (f * it).roundToInt() }
+    }
+
+    val hasHeartRateTarget: Boolean get() = hrLow != null && hrHigh != null
+
+    /** Zielbereich nach [offsetS] Sekunden: Puls oder Leistung, `null` ohne Ziel (oder % FTP ohne FTP). */
+    fun bandAt(offsetS: Double, ftpW: Int?): TargetBand? {
+        if (hrLow != null && hrHigh != null) return TargetBand.heartRate(hrLow, hrHigh)
+        return targetWattsAt(offsetS, ftpW)?.let { TargetBand.around(it) }
+    }
 }
 
 /** Trainingseinheit aus einer ZWO-Datei. Wiederholungsblöcke sind bereits ausgerollt. */
 data class Workout(val name: String?, val description: String?, val steps: List<WorkoutStep>) {
     val durationS: Int get() = steps.sumOf { it.durationS }
+
+    /** Zum Starten wird die FTP gebraucht, sobald ein Ziel in % FTP vorkommt. */
+    val needsFtp: Boolean get() = steps.any { it.startFtp != null }
 }
 
 class WorkoutException(message: String, cause: Throwable? = null) : Exception(message, cause)
@@ -53,8 +74,16 @@ class WorkoutException(message: String, cause: Throwable? = null) : Exception(me
  * IntervalsT, FreeRide und MaxEffort. Bei Warmup, Cooldown und Ramp ist `PowerLow` der Start-
  * und `PowerHigh` der Endwert, wie Zwift es liest (Cooldown steht also meist hoch → tief).
  * Textereignisse und unbekannte Elemente werden übergangen.
+ *
+ * Eigene Erweiterung für den Editor (TRN-6): `Watts="250"` für eine feste Leistung und
+ * `HrLow="140" HrHigh="150"` für einen Pulsbereich, in `IntervalsT` mit Vorsilbe `On`/`Off`
+ * (`OnWatts`, `OffHrLow` …). Sie gehen vor `Power`. Andere Programme übergehen diese Attribute.
  */
 object ZwoParser {
+    /** Zulässige Zielleistung in W (Editor und Erweiterung). */
+    val WATTS_RANGE = 1..3000
+    /** Zulässiger Puls in 1/min. */
+    val HR_RANGE = 30..250
 
     fun parse(input: InputStream): Workout {
         val h = Handler()
@@ -127,7 +156,7 @@ object ZwoParser {
                     }
                     val lo = a.ftp("PowerLow") ?: a.ftp("Power")
                     val hi = a.ftp("PowerHigh") ?: lo
-                    add(WorkoutStep(kind, a.duration("Duration"), lo, hi, cadence))
+                    add(a.target("", WorkoutStep(kind, a.duration("Duration"), lo, hi, cadence)))
                 }
                 "steadystate" -> {
                     val p = a.ftp("Power") ?: run {
@@ -135,7 +164,7 @@ object ZwoParser {
                         val hi = a.ftp("PowerHigh")
                         if (lo != null && hi != null) (lo + hi) / 2 else lo ?: hi
                     }
-                    add(WorkoutStep(WorkoutStep.Kind.STEADY, a.duration("Duration"), p, p, cadence))
+                    add(a.target("", WorkoutStep(WorkoutStep.Kind.STEADY, a.duration("Duration"), p, p, cadence)))
                 }
                 "intervalst" -> {
                     val n = a.int("Repeat") ?: 1
@@ -146,9 +175,11 @@ object ZwoParser {
                     val off = a.ftp("OffPower") ?: avg(a.ftp("PowerOffLow"), a.ftp("PowerOffHigh"))
                     val onCad = a.int("Cadence")
                     val offCad = a.int("CadenceResting")
+                    val onStep = a.target("On", WorkoutStep(WorkoutStep.Kind.ON, onDur, on, on, onCad))
+                    val offStep = a.target("Off", WorkoutStep(WorkoutStep.Kind.OFF, offDur, off, off, offCad))
                     for (i in 1..n) {
-                        add(WorkoutStep(WorkoutStep.Kind.ON, onDur, on, on, onCad, i, n))
-                        if (offDur > 0) add(WorkoutStep(WorkoutStep.Kind.OFF, offDur, off, off, offCad, i, n))
+                        add(onStep.copy(repeat = i, repeats = n))
+                        if (offDur > 0) add(offStep.copy(repeat = i, repeats = n))
                     }
                 }
                 "freeride" -> add(WorkoutStep(WorkoutStep.Kind.FREE, a.duration("Duration"), null, null, cadence))
@@ -180,6 +211,24 @@ object ZwoParser {
             val d = int(name) ?: throw WorkoutException("Intervall ohne Dauer ($name)")
             if (d < 0 || d > 24 * 3600) throw WorkoutException("Ungültige Dauer: $d s")
             return d
+        }
+
+        /**
+         * Eigene Ziele (Watt, Puls) mit Vorsilbe [prefix] auf [s] anwenden; sie ersetzen die FTP-Anteile.
+         * Ungültige Werte führen zu einer Fehlermeldung statt zu einem stillen falschen Ziel.
+         */
+        fun target(prefix: String, s: WorkoutStep): WorkoutStep {
+            val lo = int(prefix + "HrLow")
+            val hi = int(prefix + "HrHigh")
+            if (lo != null || hi != null) {
+                if (lo == null || hi == null || lo !in HR_RANGE || hi !in HR_RANGE || lo > hi) {
+                    throw WorkoutException("Ungültiger Pulsbereich: ${lo ?: "–"}–${hi ?: "–"}")
+                }
+                return s.copy(startFtp = null, endFtp = null, watts = null, hrLow = lo, hrHigh = hi)
+            }
+            val w = int(prefix + "Watts") ?: return s
+            if (w !in WATTS_RANGE) throw WorkoutException("Ungültige Zielleistung: $w W")
+            return s.copy(startFtp = null, endFtp = null, watts = w)
         }
 
         /** Anteil der FTP. Werte über 5 sind offenbar Prozent (manche Werkzeuge schreiben 75 statt 0,75). */

@@ -7,7 +7,11 @@ package io.github.ailnard.bikecomputer.core
  * Rein zeitgesteuert über [tick] mit der Uhrzeit in ms, damit sie im Simulator und in Tests
  * genauso läuft wie auf dem Handy. Angehaltene Zeit zählt nicht.
  */
-class WorkoutRunner(val workout: Workout, val ftpW: Int) {
+class WorkoutRunner(val workout: Workout, val ftpW: Int?) {
+    init {
+        require(ftpW != null || !workout.needsFtp) { "Einheit mit Zielen in % FTP braucht die FTP" }
+    }
+
 
     enum class Event {
         /** Neues Intervall hat begonnen (auch nach Überspringen oder Wiederholen). */
@@ -30,8 +34,10 @@ class WorkoutRunner(val workout: Workout, val ftpW: Int) {
         val remainingS: Double,
         /** Restzeit der ganzen Einheit. */
         val totalRemainingS: Double,
-        /** Ziel in Watt jetzt, `null` ohne Ziel oder nach dem Ende. */
+        /** Ziel in Watt jetzt, `null` ohne Leistungsziel oder nach dem Ende. */
         val targetW: Int?,
+        /** Zielbereich jetzt (Leistung oder Puls), `null` ohne Ziel oder nach dem Ende. */
+        val band: TargetBand?,
         val paused: Boolean,
         val finished: Boolean,
     )
@@ -112,6 +118,7 @@ class WorkoutRunner(val workout: Workout, val ftpW: Int) {
                 remainingS = if (finished) 0.0 else steps.first().durationS.toDouble(),
                 totalRemainingS = if (finished) 0.0 else workout.durationS.toDouble(),
                 targetW = if (finished) null else steps.first().targetWattsAt(0.0, ftpW),
+                band = if (finished) null else steps.first().bandAt(0.0, ftpW),
                 paused = paused,
                 finished = finished,
             )
@@ -121,7 +128,7 @@ class WorkoutRunner(val workout: Workout, val ftpW: Int) {
         val remaining = (step.durationS - elapsed).coerceAtLeast(0.0)
         val after = steps.drop(index + 1).sumOf { it.durationS }
         return State(index, step, steps.getOrNull(index + 1), elapsed, remaining, remaining + after,
-            step.targetWattsAt(elapsed, ftpW), paused, false)
+            step.targetWattsAt(elapsed, ftpW), step.bandAt(elapsed, ftpW), paused, false)
     }
 
     private fun advance(nowMs: Long) {
