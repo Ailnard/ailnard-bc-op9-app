@@ -7,13 +7,17 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP12 ist auf `main`; danach Meilenstein M3 (nur Simon gibt frei). Stufe 4 Navigation läuft auf `claude/project-thread-po0fzl` (PR): AP13 und AP14 sind gebaut, Tests AP13 und AP14 unten; als Nächstes AP15 (erst auf Simons Wort). AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. AP12 Trainingseditor ist fertig auf `claude/project-thread-y0npls` (PR), Test AP12 unten; auf `main` erst mit Simons Zustimmung. Danach Meilenstein M3 (nur Simon gibt frei). AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP13 und AP14 sind auf `main` (`v1.0.29`). AP15 ist gebaut auf `claude/project-thread-po0fzl` (PR), Test AP15 unten; auf `main` erst mit Simons Zustimmung. Danach Tests AP13–AP15 und Meilenstein M4 (nur Simon gibt frei). AP12 ist auf `main`, M3 steht noch aus (nur Simon gibt frei). AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe korrigiert (`v1.0.27`), Test AP11 unten. AP09 ist auf `main` (`v1.0.25`); Meilensteine M1 und M2 gibt nur Simon frei. AP03 bis AP08 sind auf `main`. Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten). 
 - **Test AP13 für Simon (nur gebaut und mit `core`-Tests geprüft, nicht auf dem Handy getestet):**
   1. BRouter aus dem Play Store oder F-Droid installieren, einmal öffnen, Speicherort bestätigen und unter „Download Manager“ die Kacheln `E10_N45` und `E5_N45` laden (zusammen einige hundert MB, WLAN).
   2. Menü → „Karte“ → eine GPX-Route in der Region importieren → „Mit BRouter“. Erwartet: nach wenigen Sekunden „Route berechnet in … s: BRouter: … · … Hinweise“, die Linie folgt nun Straßen von Start zu Ziel. Ohne BRouter oder Kacheln erscheint eine deutsche Fehlermeldung.
   3. Achtung: Die berechnete Route ersetzt die importierte. Danach die GPX bei Bedarf neu importieren.
   4. GPX-Hinweise: eine Komoot-GPX importieren. Nach „Route geladen“ folgt nach einigen Sekunden „… Abbiegehinweise, davon … aus der Kurvenform“. Erwartet: etwa so viele Hinweise wie Abbiegungen bei Komoot, wenige aus der Kurvenform. Bitte beide Zahlen und die Komoot-Zahl melden. Angezeigt werden die Hinweise erst ab AP14.
   5. Ohne BRouter (oder Kacheln) muss die Meldung „ohne BRouter“ bzw. den Fehler nennen; alle Hinweise kommen dann aus der Kurvenform.
+- **Test AP15 für Simon (nur gebaut und mit `core`-Tests geprüft, nicht auf dem Handy getestet):**
+  1. Menü → „Karte“: dritte Zeile mit Profil („Rennrad“, Tippen wechselt zu „Gravel“) und „Mit BRouter“. Lange auf die Karte tippen → „Route hierher?“ → „Berechnen“. Ohne laufende Fahrt wird die letzte GPS-Position genommen (höchstens 10 min alt).
+  2. Mit Route fahren und absichtlich falsch abbiegen. Nach der Abweichungswarnung (40 m, 5 s) erscheint „Neu berechnet in … s, zurück zur Route“ bzw. „direkt zum Ziel“; die Hinweise gelten danach für die neue Route. M4 verlangt höchstens 15 s.
+  3. Bleibt man abseits, wird frühestens nach 30 s neu gerechnet. Die importierte GPX wird durch die neu berechnete Route ersetzt.
 - **Test AP14 für Simon (nur gebaut und mit `core`-Tests geprüft, nicht auf dem Handy getestet):**
   1. GPX mit Abbiegungen in der Nähe importieren, warten bis „… Abbiegehinweise“ erscheint, Fahrt starten und losfahren.
   2. Kartenseite: oben über der Karte die Hinweisleiste mit Pfeil, Entfernung und Text. Etwa 30 s vor der Abbiegung (bei 25 km/h gut 200 m) zwei kurze Töne mit Vibration, etwa 8 s vorher (gut 50 m) ein langer Ton; das Display wird jeweils hell.
@@ -237,9 +241,13 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 
 **Deckt ab:** NAV-1, NAV-5
 
-### [ ] AP15 Neuberechnung und Zielwahl (M)
-1. [ ] `core/RerouteController`: Auslöser ist die Abweichungswarnung (`OffRouteMonitor`, 40 m/5 s); Anfrage zurück zur Route (Wiedereinstieg vorn) oder direkt zum Ziel, je nachdem was kürzer ist ([ANNAHME]); höchstens eine Anfrage je 30 s, `maxRunningTime` 15 s (M4)
-2. [ ] Ziel durch langes Tippen auf die Karte, Profile Rennrad (`fastbike`) und Gravel (`gravel`), Wahl merken
+### [T] AP15 Neuberechnung und Zielwahl (M)
+1. [T] `core/RerouteController`: Auslöser ist die Abweichungswarnung (`OffRouteMonitor`, 40 m/5 s); Anfrage zurück zur Route (Wiedereinstieg vorn) oder direkt zum Ziel, je nachdem was kürzer ist ([ANNAHME]); höchstens eine Anfrage je 30 s, `maxRunningTime` 15 s (M4), geteilt in:
+   - 1a. [x] `core/Reroute`: Wartezeit zwischen Anfragen, Plan (Wiedereinstieg 300 m vor der letzten Position auf der Route; direkt zum Ziel, wenn die Luftlinie zum Ziel kürzer ist als die halbe Reststrecke ab Wiedereinstieg, [ANNAHME]), neue Route = BRouter-Stück + Rest der alten Route mit ihren Hinweisen
+   - 1b. [T] Dienst: bei Abweichungswarnung BRouter fragen, neue Route als aktive Route speichern (die alte GPX wird dabei ersetzt)
+2. [T] Ziel durch langes Tippen auf die Karte, Profile Rennrad (`fastbike`) und Gravel (`gravel`), Wahl merken, geteilt in:
+   - 2a. [T] Profil Rennrad/Gravel im Menü „Karte“ wählen (Knopf wechselt) und merken (`routing/RoutingProfile`), gilt für alle BRouter-Anfragen
+   - 2b. [T] Menü „Karte“: langes Tippen → „Route hierher“ ab der aktuellen Position (laufende Fahrt oder letzte bekannte GPS-Position)
 
 **Deckt ab:** NAV-3, NAV-4 · **Danach Meilenstein M4.**
 

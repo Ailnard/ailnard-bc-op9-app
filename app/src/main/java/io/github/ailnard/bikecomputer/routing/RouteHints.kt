@@ -50,7 +50,7 @@ object RouteHints {
             return withContext(Dispatchers.Default) { GeometricTurns.forGpx(route, null) } to "ohne BRouter"
         }
         return try {
-            val request = BRouterRequest(GpxTurnPlanner.viaPoints(route), maxRunningTimeS = MAX_RUNNING_TIME_S)
+            val request = BRouterRequest(GpxTurnPlanner.viaPoints(route), RoutingProfile.get(app).brouter, MAX_RUNNING_TIME_S)
             val result = BRouterClient.route(app, request)
             withContext(Dispatchers.Default) { GeometricTurns.forGpx(route, TurnTransfer.transfer(route, result)) } to null
         } catch (e: BRouterException) {

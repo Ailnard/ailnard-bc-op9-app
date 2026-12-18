@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -59,7 +60,10 @@ fun OfflineMap(
     gestures: Boolean,
     modifier: Modifier = Modifier,
     route: GpxRoute? = null,
+    /** Langes Tippen auf die Karte mit (lat, lon), z. B. für die Zielwahl (NAV-4). */
+    onLongPress: ((Double, Double) -> Unit)? = null,
 ) {
+    val longPress by rememberUpdatedState(onLongPress)
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { createMapView(context) }
@@ -104,6 +108,11 @@ fun OfflineMap(
                 .target(LatLng(header.centerLat, header.centerLon))
                 .zoom(START_ZOOM.coerceIn(header.minZoom.toDouble(), header.maxZoom + 2.0))
                 .build()
+            m.addOnMapLongClickListener { p ->
+                val cb = longPress ?: return@addOnMapLongClickListener false
+                cb(p.latitude, p.longitude)
+                true
+            }
             map = m
         }
     }
