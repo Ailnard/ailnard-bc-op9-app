@@ -18,6 +18,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import io.github.ailnard.bikecomputer.route.RouteImport
+import io.github.ailnard.bikecomputer.route.RouteStore
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,6 +50,12 @@ fun MapScreen(onBack: () -> Unit) {
     var importing by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<Float?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+
+    val route by RouteStore.route.collectAsState()
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { RouteStore.load(context) } }
+    val routePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) RouteImport.importWithToast(context, scope, uri)
+    }
 
     LaunchedEffect(reload) {
         map = null
@@ -103,6 +112,25 @@ fun MapScreen(onBack: () -> Unit) {
                     }) { Text("Löschen") }
                 }
             }
+        }
+        // Route (KAR-3): GPX importieren oder löschen, auch über „Teilen“ aus anderen Apps.
+        Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(top = 48.dp, start = 8.dp, end = 8.dp)) {
+            Spacer(Modifier.weight(1f))
+            // GPX hat oft keinen festen MIME-Typ, deshalb alle Dateien zeigen; der Import prüft den Inhalt.
+            TextButton(onClick = { routePicker.launch(arrayOf("*/*")) }) { Text("Route importieren") }
+            if (route != null) {
+                TextButton(onClick = {
+                    scope.launch { withContext(Dispatchers.IO) { RouteStore.remove(context) } }
+                }) { Text("Route löschen") }
+            }
+        }
+        route?.let {
+            Text(
+                "Route: " + RouteImport.summary(it),
+                Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 28.dp),
+                color = Color.Gray,
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
         current?.first?.let { m ->
             Text(

@@ -7,6 +7,8 @@ import android.view.MotionEvent
 import io.github.ailnard.bikecomputer.pages.ScreenDimmer
 import io.github.ailnard.bikecomputer.pages.ScreenWake
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.lifecycleScope
+import io.github.ailnard.bikecomputer.route.RouteImport
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +64,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         ota.onCreate(intent)
+        // GPX über „Teilen“ oder „Öffnen mit“ (KAR-3). Nach einer Drehung nicht noch einmal importieren.
+        if (savedInstanceState == null) importRoute(intent)
         setContent {
             AppTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -99,6 +103,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         ota.onNewIntent(intent)
+        importRoute(intent)
+    }
+
+    private fun importRoute(intent: Intent?) {
+        val uri = RouteImport.uriOf(intent) ?: return
+        RouteImport.importWithToast(this, lifecycleScope, uri)
     }
 
     override fun onResume() {
