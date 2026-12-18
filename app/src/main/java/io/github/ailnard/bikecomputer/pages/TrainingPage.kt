@@ -72,19 +72,21 @@ fun TrainingPage(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int, locked:
             FittedNumber(TargetBand.formatRemaining(st.remainingS), Modifier.weight(1f).fillMaxHeight().padding(vertical = 6.dp))
         }
         Divider(horizontal = true)
-        // Zeile 2: Ist-Leistung auf der Farbe der Bewertung
-        val power = snapshot.stats?.power3s
+        // Zeile 2: Istwert auf der Farbe der Bewertung; bei Pulsziel der Puls statt der Leistung (TRN-6)
         val band = s.band
-        val verdict = band?.verdict(power)
+        val heart = band?.metric == TargetBand.Metric.HEART_RATE
+        val value = if (heart) snapshot.stats?.heartRate?.toDouble() else snapshot.stats?.power3s
+        val unit = if (heart) "/min" else "W"
+        val verdict = band?.verdict(value)
         val bg = verdict?.let { verdictColor(it) } ?: colors.background
         val fg = if (verdict != null) Color.White else colors.value
         Column(Modifier.fillMaxWidth().weight(0.42f).background(bg).padding(horizontal = 12.dp, vertical = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Leistung 3 s  W", color = fg, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                band?.let { Text("${it.lowW}–${it.highW} W", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+                Text(if (heart) "Puls  /min" else "Leistung 3 s  W", color = fg, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                band?.let { Text("${it.lowW}–${it.highW} $unit", color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
             }
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                FittedNumber(power?.roundToInt()?.toString() ?: "–", Modifier.weight(0.7f).fillMaxHeight(), fg)
+                FittedNumber(value?.roundToInt()?.toString() ?: "–", Modifier.weight(0.7f).fillMaxHeight(), fg)
                 if (verdict != null) {
                     Column(Modifier.weight(0.3f), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(verdict.symbol, color = fg, fontSize = 64.sp, fontWeight = FontWeight.Bold)

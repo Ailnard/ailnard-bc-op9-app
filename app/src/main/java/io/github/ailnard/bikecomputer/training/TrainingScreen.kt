@@ -82,7 +82,7 @@ fun TrainingScreen(onBack: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         when {
             session != null -> Button(onClick = { WorkoutSession.stop() }) { Text("Einheit beenden") }
-            ftp == null -> Text("Zum Starten die FTP unter „Datenseiten und Zonen“ eintragen.")
+            w.needsFtp && ftp == null -> Text("Zum Starten die FTP unter „Datenseiten und Zonen“ eintragen.")
             !running -> Text("Starten geht während einer Fahrt: erst die Aufzeichnung starten.")
             else -> Button(onClick = { WorkoutSession.start(w, ftp); onBack() }) { Text("Einheit starten") }
         }
@@ -100,13 +100,15 @@ fun TrainingScreen(onBack: () -> Unit) {
     }
 }
 
-/** z. B. „Intervall 2/4 · 4:00 · 288 W“ oder „Einfahren · 10:00 · 45–75 %“ ohne FTP. */
+/** z. B. „Intervall 2/4 · 4:00 · 288 W“, „Einfahren · 10:00 · 45–75 % FTP“ ohne FTP oder „… · Puls 140–150“. */
 internal fun stepLine(step: WorkoutStep, ftp: Int?): String {
     val name = step.kind.label + (step.repeat?.let { " $it/${step.repeats}" } ?: "")
     return "$name · ${TargetBand.formatRemaining(step.durationS.toDouble())} · ${targetText(step, ftp)}"
 }
 
 internal fun targetText(step: WorkoutStep, ftp: Int?): String {
+    if (step.hrLow != null && step.hrHigh != null) return "Puls ${step.hrLow}–${step.hrHigh}"
+    step.watts?.let { return "$it W" }
     val a = step.startFtp ?: return if (step.kind == WorkoutStep.Kind.MAX) "Vollgas" else "frei"
     val b = step.endFtp ?: a
     fun one(v: Double) = if (ftp != null) "${(v * ftp).roundToInt()}" else "${(v * 100).roundToInt()}"
