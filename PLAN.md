@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP09 ist auf `main` (`v1.0.25`, mit Simons Zustimmung vor dem Test). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP11 Trainingsanzeige. AP10 (nur `core`, ohne Oberfläche) liegt auf dem Paketzweig, auf `main` mit Simons Zustimmung. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
 - **Test AP09 für Simon** (ab `v1.0.25`):
   1. `docs/testroute-simulator.gpx` aufs Handy laden. In Dateimanager oder Drive „Teilen“ bzw. „Öffnen mit“ → Bikecomputer: Einblendung „Route geladen: Testroute Simulator · … km · … hm“. Alternativ Menü → „Karte“ → „Route importieren“. „Route löschen“ entfernt sie.
   2. Mit eigener Karte (Raum München): Simulator-Fahrt starten, Kartenseite: Route als magentafarbene Linie mit weißem Rand, unten das Höhenprofil, der gefahrene Teil wird kräftig.
@@ -21,7 +21,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
   4. Wischen über der Karte wechselt die Seite. Lässt sich die Karte auf der Wischseite nicht zoomen, ist das Absicht (Zoom fest 15).
   5. Akku: eine Messfahrt nur auf der Kartenseite (AKK-6, Ziel ≤ 18 %/h), Wert in „Fahrten“.
 - **Test AP06/AP07 für Simon:**
-  1. Simulator-Fahrt einige Minuten, beenden. Menü → „Fahrten“: Eintrag mit Datum, km, Fahrzeit, Ø W. „Teilen (FIT)“ → Datei z. B. in Google Drive ablegen und auf strava.com/upload/select hochladen. Löschen fragt nach.
+  1. Simulator-Fahrt einige Minuten, beenden. Menü → „Fahrten“: Eintrag mit Datum, km, Fahrzeit, Ø W. „Teilen (FIT)“ → Datei z. B. in Google Drive ablegen und auf strava.com/upload/select hochladen. Löschen fragt nach. (Von Simon getestet: Upload zu Coros klappt; Strava und echte Ausfahrt stehen noch aus.)
   2. Während der Fahrt: Display bleibt an und wird nach 8 s dunkel; Berühren, Runde oder Pause machen es hell. Ganz links die Sparansicht (schwarz, 3 Felder). Ist die Dunkelstufe (`DIM_BRIGHTNESS` = 0,01) draußen zu dunkel oder zu hell?
   3. Steht im Menü der rote Akku-Hinweis: „App-Info öffnen“ → Akku → Uneingeschränkt. Danach verschwindet der Hinweis.
   4. Dauerlauf: Simulator-Fahrt mit Display aus bzw. dunkel 3 h laufen lassen, Akkustand vorher notieren. Danach in „Fahrten“ den Wert „Akku %/h“ ablesen (Ziel Sparansicht ≤ 8 %/h, AKK-6).
@@ -156,9 +156,9 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stufe 3: Training (M3)
 
-### [ ] AP10 Trainingslogik (S)
+### [x] AP10 Trainingslogik (S)
 1. [x] ZWO lesen: Blöcke, Intervalle, Rampen (`core/Workout`, `ZwoParser`; Wiederholungen ausgerollt, Ziele als Anteil FTP, Watt über `targetWattsAt`)
-2. [ ] Ablaufsteuerung mit Überspringen, Wiederholen, Anhalten
+2. [x] Ablaufsteuerung mit Überspringen, Wiederholen, Anhalten (`core/WorkoutRunner`: zeitgesteuert über `tick`, Ereignisse Intervallstart, Vorwarnung 5 s, Ende; ganze ZWO-Einheit im 1-Hz-Takt getestet)
 
 **Deckt ab:** TRN-1, TRN-5 · **Fertig, wenn:** eine ganze Einheit im Simulator durchläuft.
 
