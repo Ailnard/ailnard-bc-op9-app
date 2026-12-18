@@ -157,7 +157,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 ## Stufe 3: Training (M3)
 
 ### [ ] AP10 Trainingslogik (S)
-1. [ ] ZWO lesen: Blöcke, Intervalle, Rampen
+1. [x] ZWO lesen: Blöcke, Intervalle, Rampen (`core/Workout`, `ZwoParser`; Wiederholungen ausgerollt, Ziele als Anteil FTP, Watt über `targetWattsAt`)
 2. [ ] Ablaufsteuerung mit Überspringen, Wiederholen, Anhalten
 
 **Deckt ab:** TRN-1, TRN-5 · **Fertig, wenn:** eine ganze Einheit im Simulator durchläuft.
