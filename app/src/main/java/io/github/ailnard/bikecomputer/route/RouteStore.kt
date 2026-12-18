@@ -109,6 +109,17 @@ object RouteStore {
         }
     }
 
+    /**
+     * Speichert die Hinweise zur Route, wenn [route] noch die aktive ist (die Berechnung dauert).
+     * Gibt `false` zurück, wenn inzwischen eine andere Route aktiv ist. Wirft [IOException].
+     */
+    fun setTurns(context: Context, route: GpxRoute, turns: List<TurnInstruction>): Boolean = synchronized(this) {
+        if (_route.value !== route) return false
+        File(dir(context), TURNS_FILE).writeText(TurnInstructions.write(route, turns))
+        _turns.value = turns
+        true
+    }
+
     fun remove(context: Context) {
         File(dir(context), FILE).delete()
         File(dir(context), TURNS_FILE).delete()

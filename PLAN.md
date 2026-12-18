@@ -7,11 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP12 ist auf `main`; danach Meilenstein M3 (nur Simon gibt frei). Stufe 4 Navigation läuft auf `claude/project-thread-po0fzl` (PR): AP13.1 und AP13.2 sind gebaut, Test AP13.1 unten; als Nächstes AP13.3. AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. AP12 Trainingseditor ist fertig auf `claude/project-thread-y0npls` (PR), Test AP12 unten; auf `main` erst mit Simons Zustimmung. Danach Meilenstein M3 (nur Simon gibt frei). AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
-- **Test AP13.1 für Simon (nur im Simulator gebaut, nicht auf dem Handy getestet):**
+- **Nächster Schritt:** AP12 ist auf `main`; danach Meilenstein M3 (nur Simon gibt frei). Stufe 4 Navigation läuft auf `claude/project-thread-po0fzl` (PR): AP13 ist gebaut, Test AP13 unten; als Nächstes AP14 (erst auf Simons Wort). AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. AP12 Trainingseditor ist fertig auf `claude/project-thread-y0npls` (PR), Test AP12 unten; auf `main` erst mit Simons Zustimmung. Danach Meilenstein M3 (nur Simon gibt frei). AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
+- **Test AP13 für Simon (nur gebaut und mit `core`-Tests geprüft, nicht auf dem Handy getestet):**
   1. BRouter aus dem Play Store oder F-Droid installieren, einmal öffnen, Speicherort bestätigen und unter „Download Manager“ die Kacheln `E10_N45` und `E5_N45` laden (zusammen einige hundert MB, WLAN).
   2. Menü → „Karte“ → eine GPX-Route in der Region importieren → „Mit BRouter“. Erwartet: nach wenigen Sekunden „Route berechnet in … s: BRouter: … · … Hinweise“, die Linie folgt nun Straßen von Start zu Ziel. Ohne BRouter oder Kacheln erscheint eine deutsche Fehlermeldung.
   3. Achtung: Die berechnete Route ersetzt die importierte. Danach die GPX bei Bedarf neu importieren.
+  4. GPX-Hinweise: eine Komoot-GPX importieren. Nach „Route geladen“ folgt nach einigen Sekunden „… Abbiegehinweise, davon … aus der Kurvenform“. Erwartet: etwa so viele Hinweise wie Abbiegungen bei Komoot, wenige aus der Kurvenform. Bitte beide Zahlen und die Komoot-Zahl melden. Angezeigt werden die Hinweise erst ab AP14.
+  5. Ohne BRouter (oder Kacheln) muss die Meldung „ohne BRouter“ bzw. den Fehler nennen; alle Hinweise kommen dann aus der Kurvenform.
 - **Test AP12 für Simon:**
   1. Menü → „Training“: Die bisher importierte Einheit steht in der Liste. „ZWO importieren“ fügt eine weitere hinzu, statt sie zu ersetzen.
   2. „Neu“: Vorlage (Einfahren, 4 × Intervall/Erholung, Ausfahren). Namen ändern, „+ Intervall“ und „+ Wiederholung“, ▲/▼, „Verdoppeln“, „Entfernen“ ausprobieren. Oben steht die Gesamtdauer. Dauer als „m:ss“ oder ganze Minuten.
@@ -207,17 +209,17 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stufe 4: Navigation (M4)
 
-### [ ] AP13 Routing anbinden (M)
+### [T] AP13 Routing anbinden (M)
 Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid) mit geladenen Kacheln für Oberbayern und Schwaben (`E10_N45.rd5`, `E5_N45.rd5`).
 1. [T] BRouter über die Dienst-Schnittstelle ansprechen, eine Route berechnen, geteilt in:
    - 1a. [x] `core`: Anfrage als Parameterliste (`lonlats`, `profile`, `trackFormat=json`, `timode`, `maxRunningTime`) und Leser für die GeoJSON-Antwort (Punkte mit Höhe, Länge, Rohhinweise `voicehints`, Fehlertext) (`core/BRouter`, eigener kleiner JSON-Leser `core/Json`; Test mit gespeicherten Antworten)
    - 1b. [T] App: AIDL `IBRouterService` (MIT, aus BRouter übernommen), `<queries>` für `btools.routingapp`, `routing/BRouterClient` (binden, Aufruf im Hintergrund, Zeitlimit, Fehler „BRouter fehlt“, „Kacheln fehlen“); Menü „Route“ → „Mit BRouter neu berechnen“ (Start → Ziel der aktiven Route, Profil `fastbike`, Knopf „Mit BRouter“ im Menü „Karte“; Route wird als GPX gespeichert, `core/GpxWriter`)
 2. [T] Abbiegehinweise in eigenes Format umwandeln: `core/TurnInstruction` (Art, Ausfahrt im Kreisverkehr, Strecke ab Start, Winkel), Zuordnung der BRouter-Befehle (abseits der Route und Luftlinie fallen weg, „Ziel erreicht“ kommt dazu), Hinweise mit der Route speichern (Begleitdatei `route.turns` neben `route.gpx` mit Punktzahl der Route; passt sie nicht, gilt die Route als ohne Hinweise; `RouteStore.turns`); Straßennamen liefert BRouter nicht, Feld bleibt `null`
-3. [ ] GPX-Routen mit Hinweisen versehen (Simon hat am 2026-12-18 gewählt: BRouter entlang ausgedünnter GPX-Punkte, Hinweise auf die GPX-Linie übertragen; wo BRouter abweicht, Hinweise aus der Kurvenform), geteilt in:
+3. [T] GPX-Routen mit Hinweisen versehen (Simon hat am 2026-12-18 gewählt: BRouter entlang ausgedünnter GPX-Punkte, Hinweise auf die GPX-Linie übertragen; wo BRouter abweicht, Hinweise aus der Kurvenform), geteilt in:
    - 3a. [x] `core/GpxTurnPlanner`: Wegpunkte für BRouter alle 500 m entlang der GPX, höchstens 300 (längere Routen mit größerem Abstand) ([ANNAHME])
    - 3b. [x] `core/TurnTransfer`: BRouter-Ergebnis auf die GPX-Linie übertragen: BRouter-Punkte mit `RouteMatcher` abgleichen, Abschnitte innerhalb 25 m gelten als abgedeckt ([ANNAHME]); Hinweis nur, wenn Abbiegepunkt und der Punkt danach auf der GPX liegen (keine Umwege zu Wegpunkten); Rest als nicht abgedeckte Abschnitte
    - 3c. [x] `core/GeometricTurns`: in nicht abgedeckten Abschnitten Richtungswechsel ab 40° über je 25 m vor und nach dem Punkt ([ANNAHME]), nah beieinander liegende zusammengefasst; ohne BRouter für die ganze Route
-   - 3d. [T] App: nach dem GPX-Import Hinweise im Hintergrund berechnen und speichern, Meldung mit Zahl der Hinweise (davon aus der Kurvenform)
+   - 3d. [T] App (`routing/RouteHints`): nach dem GPX-Import Hinweise im Hintergrund berechnen und speichern, Meldung mit Zahl der Hinweise (davon aus der Kurvenform)
 
 **Deckt ab:** NAV-2, Grundlage für NAV-1
 
