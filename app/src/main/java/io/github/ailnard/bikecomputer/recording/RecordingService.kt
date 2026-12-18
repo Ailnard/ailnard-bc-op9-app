@@ -83,6 +83,8 @@ data class RecordingStatus(
     val offRoute: Boolean = false,
     /** Nächster Abbiegehinweis (NAV-1), `null` ohne Hinweise, Position oder abseits der Route. */
     val nextTurn: NextTurn? = null,
+    /** Speicherfehler seit dem Start (z. B. voller Speicher), `null` ohne Fehler. Bleibt bis zum Wegtippen. */
+    val storageError: String? = null,
 )
 
 /**
@@ -113,6 +115,11 @@ class RecordingService : Service() {
 
         private val _status = MutableStateFlow(RecordingStatus())
         val status: StateFlow<RecordingStatus> = _status
+
+        /** Speicherfehler gesehen: Hinweis ausblenden. */
+        fun dismissStorageError() {
+            _status.value = _status.value.copy(storageError = null)
+        }
 
         /** Neue Fahrt starten oder mit [resume] die abgebrochene Fahrt fortsetzen. */
         fun start(context: Context, simulated: Boolean, resume: Boolean = false) {
@@ -240,6 +247,7 @@ class RecordingService : Service() {
             return
         }
         if (!openLog(resume)) {
+            _status.value = _status.value.copy(storageError = "Fahrt nicht gestartet: Speicher nicht beschreibbar")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
@@ -308,7 +316,7 @@ class RecordingService : Service() {
                 try {
                     log?.append(BatteryReading(System.currentTimeMillis(), percent, charging))
                 } catch (e: Exception) {
-                    Log.e(TAG, "Akkustand nicht gespeichert", e)
+                    storageFailed("Akkustand nicht gespeichert", e)
                 }
             }
         }
@@ -321,8 +329,8 @@ class RecordingService : Service() {
         val file = RideLogFile(this)
         val now = System.currentTimeMillis()
         val previous = if (resume && file.hasUnfinished()) file.read() else null
-        // Eine neue Fahrt darf keine abgebrochene überschreiben: diese erst abschließen.
-        if (previous == null && file.hasUnfinished()) file.finishUnfinished()
+        // Eine neue Fahrt darf an keine alte angehängt werden: abgebrochene abschließen, beendete ablegen.
+        if (previous == null) file.prepareNew()
         file.open()
         computer = if (previous != null) RideComputer.replay(previous) else RideComputer()
         val events = if (previous != null) RideLog.resumeEvents(previous, now) else listOf(RideEvent.Start(now))
@@ -339,7 +347,7 @@ class RecordingService : Service() {
         try {
             log?.append(event)
         } catch (e: Exception) {
-            Log.e(TAG, "Ereignis nicht gespeichert", e)
+            storageFailed("Ereignis nicht gespeichert", e)
         }
         computer.onEvent(event)
         _status.value = _status.value.copy(stats = computer.stats(event.timeMs))
@@ -348,10 +356,12 @@ class RecordingService : Service() {
     private fun end() {
         stopSources()
         val stop = RideEvent.Stop(System.currentTimeMillis())
-        log?.let { runCatching { it.finish(stop) } }
+        val failed = log?.let { l -> runCatching { l.finish(stop) }.exceptionOrNull() }
+        if (failed != null) Log.e(TAG, "Fahrt nicht abgelegt", failed)
         log = null
         computer.onEvent(stop)
-        _status.value = _status.value.copy(running = false, stats = computer.stats(stop.timeMs), route = null, offRoute = false, nextTurn = null)
+        val error = if (failed != null) "Fahrt nicht vollständig gespeichert" else _status.value.storageError
+        _status.value = _status.value.copy(running = false, storageError = error, stats = computer.stats(stop.timeMs), route = null, offRoute = false, nextTurn = null)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -359,7 +369,7 @@ class RecordingService : Service() {
     override fun onDestroy() {
         stopSources()
         // Ohne Stop beendet (z. B. vom System): Protokoll bleibt zum Fortsetzen liegen.
-        log?.close()
+        log?.let { l -> runCatching { l.close() }.onFailure { Log.e(TAG, "Protokoll nicht geschlossen", it) } }
         log = null
         _status.value = _status.value.copy(running = false, route = null, offRoute = false, nextTurn = null)
         scope.cancel()
@@ -405,11 +415,19 @@ class RecordingService : Service() {
         wakeLock = null
     }
 
+    /** Fehler beim Schreiben ins Protokoll: ins Log und sichtbar am Lenker (erster Fehler bleibt stehen). */
+    private fun storageFailed(what: String, e: Exception) {
+        Log.e(TAG, what, e)
+        if (_status.value.storageError == null) {
+            _status.value = _status.value.copy(storageError = "Speicherfehler: Aufzeichnung unvollständig")
+        }
+    }
+
     private fun onSample(sample: Sample) {
         try {
             log?.append(sample)
         } catch (e: Exception) {
-            Log.e(TAG, "Datenpunkt nicht gespeichert", e)
+            storageFailed("Datenpunkt nicht gespeichert", e)
         }
         computer.onSample(sample)
         val match = routeGuide.onSample(sample)
@@ -441,8 +459,9 @@ class RecordingService : Service() {
                     BRouterRequest(plan.points, RoutingProfile.get(this@RecordingService).brouter, REROUTE_MAX_S),
                 )
                 val (newRoute, newTurns) = withContext(Dispatchers.Default) { Reroute.merge(route, oldTurns, plan, result) }
-                if (RouteStore.route.value !== route) return@launch // inzwischen andere Route
-                withContext(Dispatchers.IO) { RouteStore.replace(this@RecordingService, newRoute, newTurns) }
+                // Nur wenn die alte Route noch aktiv ist (z. B. kein GPX-Import inzwischen); geprüft unter der Sperre.
+                val replaced = withContext(Dispatchers.IO) { RouteStore.replace(this@RecordingService, newRoute, newTurns, onlyIfActive = route) }
+                if (!replaced) return@launch
                 val s = (SystemClock.elapsedRealtime() - t0) / 1000.0
                 val how = if (plan.target == RerouteTarget.DIRECT) "direkt zum Ziel" else "zurück zur Route"
                 Toast.makeText(this@RecordingService, String.format(Locale.GERMANY, "Neu berechnet in %.1f s, %s", s, how), Toast.LENGTH_LONG).show()
