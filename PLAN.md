@@ -185,4 +185,5 @@ Nur sammeln, nicht bauen:
 - Handytemperatur mit dem Akkustand protokollieren (Risiko „Handy drosselt bei Hitze“, Kapitel 7). Steht im selben Android-Signal.
 - Android Lint meldet drei Fehler in älterem Code: `WrongConstant` in `SensorConnections.kt` (Rückgabe von `writeCharacteristic` mit falscher Konstante verglichen, Wert ist gleich) und `StateFlowValueCalledInComposition` in `MainActivity.kt`. Lint läuft bisher nicht im Build.
 - Zoom auf der Kartenseite während der Fahrt (z. B. zwei große Knöpfe oder Doppeltippen), ohne das Wischen zu stören.
+- Hinweis „Keine Kartendaten an dieser Position“, wenn die Position außerhalb der geladenen Karte liegt (Grenzen stehen im PMTiles-Kopf). Bisher ist die Karte dann nur grau, z. B. mit der Testkarte Florenz in Bayern.
 - Schreiben und `fsync` laufen auf dem Hauptthread. Falls die Oberfläche ruckelt, auf einen eigenen Thread verlegen.
