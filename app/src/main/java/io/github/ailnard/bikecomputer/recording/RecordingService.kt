@@ -321,8 +321,8 @@ class RecordingService : Service() {
         val file = RideLogFile(this)
         val now = System.currentTimeMillis()
         val previous = if (resume && file.hasUnfinished()) file.read() else null
-        // Eine neue Fahrt darf keine abgebrochene überschreiben: diese erst abschließen.
-        if (previous == null && file.hasUnfinished()) file.finishUnfinished()
+        // Eine neue Fahrt darf an keine alte angehängt werden: abgebrochene abschließen, beendete ablegen.
+        if (previous == null) file.prepareNew()
         file.open()
         computer = if (previous != null) RideComputer.replay(previous) else RideComputer()
         val events = if (previous != null) RideLog.resumeEvents(previous, now) else listOf(RideEvent.Start(now))
@@ -359,7 +359,7 @@ class RecordingService : Service() {
     override fun onDestroy() {
         stopSources()
         // Ohne Stop beendet (z. B. vom System): Protokoll bleibt zum Fortsetzen liegen.
-        log?.close()
+        log?.let { l -> runCatching { l.close() }.onFailure { Log.e(TAG, "Protokoll nicht geschlossen", it) } }
         log = null
         _status.value = _status.value.copy(running = false, route = null, offRoute = false, nextTurn = null)
         scope.cancel()

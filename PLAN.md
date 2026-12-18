@@ -251,6 +251,13 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 
 **Deckt ab:** NAV-3, NAV-4 · **Danach Meilenstein M4.**
 
+## Nachbesserungen
+
+### [ ] AP16 Fixes aus externem Review (S)
+1. [x] Beendetes `current.log` (Stop geschrieben, Umbenennen fehlgeschlagen oder Prozess beendet) vor einer neuen Fahrt archivieren, Fehler beim Umbenennen melden statt anzuhängen (`core/RideLogStore`, Test)
+2. [ ] Routenwechsel: eigene Temp-Datei je Vorgang, Prüfung „alte Route noch aktiv“ und Austausch unter derselben Sperre (`route/RouteStore`)
+3. [ ] Speicherfehler während der Fahrt und beim Beenden am Lenker anzeigen statt nur im Android-Log
+
 ## Ideen für später
 
 Nur sammeln, nicht bauen:
