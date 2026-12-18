@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. Danach AP12 Trainingseditor. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. AP12 Trainingseditor läuft auf `claude/project-thread-y0npls`. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
 - **Test AP11 für Simon:**
   1. Unter „Datenseiten und Zonen“ eine FTP eintragen. `docs/testeinheit.zwo` aufs Handy laden, Menü → „Training“ → „ZWO importieren“: Name, 8:00, Intervallliste mit Watt.
   2. Simulator-Fahrt starten, Menü → „Training“ → „Einheit starten“: Die App springt auf die Trainingsseite (nach der Sparansicht). Oben Intervall, Ziel und Restzeit, Mitte die 3-s-Leistung auf Blau (▲ zu niedrig), Grün (● im Ziel) oder Rot (▼ zu hoch), unten das nächste Intervall.
@@ -183,7 +183,11 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 **Deckt ab:** TRN-2 bis TRN-4
 
 ### [ ] AP12 Trainingseditor (S)
-1. [ ] Einheiten anlegen, ändern, kopieren
+1. [ ] Einheiten anlegen, ändern, kopieren, geteilt in:
+   - 1a. [ ] `core`: Ziele in Watt und als Pulsbereich (`WorkoutStep`, Zielbereich für Puls, ZWO-Erweiterung `Watts`, `HrLow`/`HrHigh`); FTP nur noch für Ziele in % FTP nötig
+   - 1b. [ ] `core`: Editor-Modell mit Blöcken und Wiederholungen, Prüfung, Umwandlung von und zu `Workout`, ZWO-Schreiber (Test: Schreiben und Zurücklesen)
+   - 1c. [ ] Mehrere Einheiten (`files/workouts/*.zwo`): Import fügt hinzu, auswählen, kopieren, löschen; Trainingsseite zeigt bei Pulsziel den Puls
+   - 1d. [ ] Editor-Oberfläche: Name, Intervalle mit Art, Dauer, Ziel (W, % FTP, Puls, frei), Wiederholungsblöcke, Reihenfolge, Speichern
 
 **Deckt ab:** TRN-6 · **Danach Meilenstein M3.**
 
