@@ -7,7 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP11 Trainingsanzeige. AP10 (nur `core`, ohne Oberfläche) liegt auf dem Paketzweig, auf `main` mit Simons Zustimmung. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP10 und AP11 sind gebaut (Test AP11 unten), auf `main` gemeinsam mit Simons Zustimmung. Danach AP12 Trainingseditor. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
+- **Test AP11 für Simon:**
+  1. Unter „Datenseiten und Zonen“ eine FTP eintragen. `docs/testeinheit.zwo` aufs Handy laden, Menü → „Training“ → „ZWO importieren“: Name, 8:00, Intervallliste mit Watt.
+  2. Simulator-Fahrt starten, Menü → „Training“ → „Einheit starten“: Die App springt auf die Trainingsseite (nach der Sparansicht). Oben Intervall, Ziel und Restzeit, Mitte die 3-s-Leistung auf Blau (▲ zu niedrig), Grün (● im Ziel) oder Rot (▼ zu hoch), unten das nächste Intervall.
+  3. 5 s vor jedem Wechsel drei kurze Töne und Vibration, beim Wechsel ein langer Ton, am Ende eine Tonfolge; das dunkle Display wird jeweils hell. Auch auf einer anderen Seite prüfen.
+  4. „↺ Nochmal“ beginnt das Intervall neu, „❚❚ Anhalten“ hält die Zeit an, „Weiter ⏭“ springt zum nächsten. Mit Sperre gehen die Knöpfe nicht. Am Ende „Schließen“: Die Trainingsseite verschwindet.
+  5. Sind Ziffern, Farben und Symbol am Lenker gut lesbar? Ist der Zielbereich ±5 %, mindestens ±10 W, sinnvoll?
 - **Test AP09 für Simon** (ab `v1.0.25`):
   1. `docs/testroute-simulator.gpx` aufs Handy laden. In Dateimanager oder Drive „Teilen“ bzw. „Öffnen mit“ → Bikecomputer: Einblendung „Route geladen: Testroute Simulator · … km · … hm“. Alternativ Menü → „Karte“ → „Route importieren“. „Route löschen“ entfernt sie.
   2. Mit eigener Karte (Raum München): Simulator-Fahrt starten, Kartenseite: Route als magentafarbene Linie mit weißem Rand, unten das Höhenprofil, der gefahrene Teil wird kräftig.
@@ -27,6 +33,11 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
   4. Dauerlauf: Simulator-Fahrt mit Display aus bzw. dunkel 3 h laufen lassen, Akkustand vorher notieren. Danach in „Fahrten“ den Wert „Akku %/h“ ablesen (Ziel Sparansicht ≤ 8 %/h, AKK-6).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
+- **Merkposten Training (AP10, AP11):**
+  - Eine Einheit in `files/workouts/workout.zwo`. `WorkoutSession` lebt nur während der Fahrt; das Ende der Fahrt beendet sie. Der Sekundentakt läuft im Aufzeichnungsdienst, unabhängig vom GPS.
+  - Die Einheit läuft bei Auto-Pause und manueller Fahrtpause weiter ([ANNAHME]); anhalten nur über den Knopf.
+  - Starten oder Beenden ändert die Seitenzahl, der Pager beginnt dann neu (bei laufender Fahrt auf Seite 1 = Trainingsseite).
+  - Zielbereich ±5 %, mindestens ±10 W (`TargetBand`, [ANNAHME]). Bewertet wird die 3-s-Leistung.
 - **Merkposten Route (AP09):**
   - Eine aktive Route in `files/routes/route.gpx` (`route/RouteStore`). GPX 1.0/1.1, Trackpunkte vor Routenpunkten, SAX ohne DTD/externe Entitäten, höchstens 50 MB.
   - Anstieg mit 3 m Hysterese (`GpxRoute.CLIMB_THRESHOLD_M`, [ANNAHME], mit Komoot/Strava vergleichen). Entwarnung unter 30 m ([ANNAHME]).
@@ -162,12 +173,12 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** TRN-1, TRN-5 · **Fertig, wenn:** eine ganze Einheit im Simulator durchläuft.
 
-### [ ] AP11 Trainingsanzeige (M)
+### [T] AP11 Trainingsanzeige (M)
 1. [T] Trainingsseite mit Zielbereich und Restzeit, geteilt in:
    - 1a. [x] `core`: Zielbereich (zu niedrig, im Ziel, zu hoch) mit Farbe und Symbol, Zeitformat (`core/TargetBand`)
    - 1b. [T] ZWO importieren (Menü „Training“), Einheit während der Fahrt starten und beenden (`training/WorkoutStore`, `WorkoutSession`, `TrainingScreen`; Sekundentakt im Aufzeichnungsdienst, Ende der Fahrt beendet die Einheit)
    - 1c. [T] Trainingsseite: Ziel, 3-s-Leistung, Restzeit, nächstes Intervall; erscheint als erste Seite nach der Sparansicht, solange eine Einheit läuft (`pages/TrainingPage`; Knöpfe Nochmal, Anhalten, Weiter; gesperrt ohne Bedienung)
-2. [ ] Ton, Vibration, Display aufhellen 5 s vor jedem Wechsel, beim Wechsel und am Ende
+2. [T] Ton, Vibration, Display aufhellen 5 s vor jedem Wechsel, beim Wechsel und am Ende (`recording/Signals`, gemeinsam mit der Routenwarnung)
 
 **Deckt ab:** TRN-2 bis TRN-4
 
@@ -205,6 +216,7 @@ Nur sammeln, nicht bauen:
 - Nach einem Absturz startet die Aufzeichnung erst, wenn Simon die App öffnet (`START_NOT_STICKY`, weil Android 14+ Standortdienste nur aus der sichtbaren App erlaubt). Prüfen, ob ein automatischer Neustart ohne Bedienung möglich ist.
 - Handytemperatur mit dem Akkustand protokollieren (Risiko „Handy drosselt bei Hitze“, Kapitel 7). Steht im selben Android-Signal.
 - Android Lint meldet drei Fehler in älterem Code: `WrongConstant` in `SensorConnections.kt` (Rückgabe von `writeCharacteristic` mit falscher Konstante verglichen, Wert ist gleich) und `StateFlowValueCalledInComposition` in `MainActivity.kt`. Lint läuft bisher nicht im Build.
+- Einheit bei manueller Fahrtpause automatisch anhalten (bisher nur über den Knopf).
 - Menü → „Karte“: nach dem Routenimport die Karte auf die Route ausrichten (bisher frei verschieben).
 - Zoom auf der Kartenseite während der Fahrt (z. B. zwei große Knöpfe oder Doppeltippen), ohne das Wischen zu stören.
 - Hinweis „Keine Kartendaten an dieser Position“, wenn die Position außerhalb der geladenen Karte liegt (Grenzen stehen im PMTiles-Kopf). Bisher ist die Karte dann nur grau, z. B. mit der Testkarte Florenz in Bayern.

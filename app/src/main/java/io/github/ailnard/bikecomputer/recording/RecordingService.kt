@@ -31,6 +31,7 @@ import io.github.ailnard.bikecomputer.core.RideEvent
 import io.github.ailnard.bikecomputer.core.RideLog
 import io.github.ailnard.bikecomputer.core.RideStats
 import io.github.ailnard.bikecomputer.core.RouteMatch
+import io.github.ailnard.bikecomputer.core.WorkoutRunner
 import io.github.ailnard.bikecomputer.route.RouteStore
 import io.github.ailnard.bikecomputer.training.WorkoutSession
 import io.github.ailnard.bikecomputer.core.Sample
@@ -126,7 +127,8 @@ class RecordingService : Service() {
     private var log: RideLogFile? = null
     private var batteryReceiver: BroadcastReceiver? = null
     private var computer = RideComputer()
-    private val routeGuide by lazy { RouteGuide(this) }
+    private val signals by lazy { Signals(this) }
+    private val routeGuide by lazy { RouteGuide(signals) }
     private var routeJob: Job? = null
     private var workoutJob: Job? = null
     private val locationListener = LocationListener { loc ->
@@ -242,6 +244,18 @@ class RecordingService : Service() {
     private fun startWorkoutClock() {
         workoutJob?.cancel()
         workoutJob = scope.launch {
+            // Ton, Vibration, helles Display vor und bei jedem Wechsel (TRN-4).
+            launch {
+                WorkoutSession.events.collect {
+                    signals.play(
+                        when (it) {
+                            WorkoutRunner.Event.PRE_CHANGE -> Signals.Kind.PRE_CHANGE
+                            WorkoutRunner.Event.STEP_STARTED -> Signals.Kind.STEP_STARTED
+                            WorkoutRunner.Event.FINISHED -> Signals.Kind.FINISHED
+                        },
+                    )
+                }
+            }
             while (true) {
                 delay(1000 - System.currentTimeMillis() % 1000)
                 WorkoutSession.tick()
@@ -331,7 +345,7 @@ class RecordingService : Service() {
         log = null
         _status.value = _status.value.copy(running = false, route = null, offRoute = false)
         scope.cancel()
-        routeGuide.release()
+        signals.release()
         super.onDestroy()
     }
 
