@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP10 und AP11 sind auf `main` (`v1.0.26`), Test AP11 unten. Danach AP12 Trainingseditor. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. Danach AP12 Trainingseditor. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
 - **Test AP11 für Simon:**
   1. Unter „Datenseiten und Zonen“ eine FTP eintragen. `docs/testeinheit.zwo` aufs Handy laden, Menü → „Training“ → „ZWO importieren“: Name, 8:00, Intervallliste mit Watt.
   2. Simulator-Fahrt starten, Menü → „Training“ → „Einheit starten“: Die App springt auf die Trainingsseite (nach der Sparansicht). Oben Intervall, Ziel und Restzeit, Mitte die 3-s-Leistung auf Blau (▲ zu niedrig), Grün (● im Ziel) oder Rot (▼ zu hoch), unten das nächste Intervall.
@@ -27,7 +27,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
   4. Wischen über der Karte wechselt die Seite. Lässt sich die Karte auf der Wischseite nicht zoomen, ist das Absicht (Zoom fest 15).
   5. Akku: eine Messfahrt nur auf der Kartenseite (AKK-6, Ziel ≤ 18 %/h), Wert in „Fahrten“.
 - **Test AP06/AP07 für Simon:**
-  1. Simulator-Fahrt einige Minuten, beenden. Menü → „Fahrten“: Eintrag mit Datum, km, Fahrzeit, Ø W. „Teilen (FIT)“ → Datei z. B. in Google Drive ablegen und auf strava.com/upload/select hochladen. Löschen fragt nach. (Von Simon getestet: Upload zu Coros klappt; Strava und echte Ausfahrt stehen noch aus.)
+  1. Simulator-Fahrt einige Minuten, beenden. Menü → „Fahrten“: Eintrag mit Datum, km, Fahrzeit, Ø W. „Teilen (FIT)“ → Datei z. B. in Google Drive ablegen und auf strava.com/upload/select hochladen. Löschen fragt nach. (Von Simon getestet: FIT-Export erfolgreich, Upload zu Coros klappt. Echte Ausfahrt steht noch aus.)
   2. Während der Fahrt: Display bleibt an und wird nach 8 s dunkel; Berühren, Runde oder Pause machen es hell. Ganz links die Sparansicht (schwarz, 3 Felder). Ist die Dunkelstufe (`DIM_BRIGHTNESS` = 0,01) draußen zu dunkel oder zu hell?
   3. Steht im Menü der rote Akku-Hinweis: „App-Info öffnen“ → Akku → Uneingeschränkt. Danach verschwindet der Hinweis.
   4. Dauerlauf: Simulator-Fahrt mit Display aus bzw. dunkel 3 h laufen lassen, Akkustand vorher notieren. Danach in „Fahrten“ den Wert „Akku %/h“ ablesen (Ziel Sparansicht ≤ 8 %/h, AKK-6).
