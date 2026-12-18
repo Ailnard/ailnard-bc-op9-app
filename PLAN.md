@@ -7,7 +7,14 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. AP12 Trainingseditor läuft auf `claude/project-thread-y0npls`. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. AP12 Trainingseditor ist fertig auf `claude/project-thread-y0npls` (PR), Test AP12 unten; auf `main` erst mit Simons Zustimmung. Danach Meilenstein M3 (nur Simon gibt frei). AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
+- **Test AP12 für Simon:**
+  1. Menü → „Training“: Die bisher importierte Einheit steht in der Liste. „ZWO importieren“ fügt eine weitere hinzu, statt sie zu ersetzen.
+  2. „Neu“: Vorlage (Einfahren, 4 × Intervall/Erholung, Ausfahren). Namen ändern, „+ Intervall“ und „+ Wiederholung“, ▲/▼, „Verdoppeln“, „Entfernen“ ausprobieren. Oben steht die Gesamtdauer. Dauer als „m:ss“ oder ganze Minuten.
+  3. Ziele umschalten: „% FTP“ (bei Einfahren, Rampe, Ausfahren von–bis), „Watt“, „Puls“ von–bis, „frei“. Eine falsche Eingabe (z. B. Dauer „x“) meldet beim Speichern rot „Block n: …“.
+  4. Speichern, Einheit öffnen: Intervallliste stimmt. „Ändern“ öffnet sie wieder, „Kopieren“ legt „… (Kopie)“ an, „Löschen“ fragt nach. „Abbrechen“ mit Änderungen fragt, ob verworfen werden soll.
+  5. Eine Einheit mit Pulsziel in einer Simulator-Fahrt starten: Auf der Trainingsseite steht dann „Puls /min“ mit dem Bereich statt der Leistung, Farbe und Symbol wie bei Watt. Einheit nur mit Watt- oder Pulszielen startet auch ohne eingetragene FTP.
+  6. Ist der Editor am Handy gut bedienbar (Feldbreiten, Tastatur verdeckt nichts)?
 - **Test AP11 für Simon:**
   1. Unter „Datenseiten und Zonen“ eine FTP eintragen. `docs/testeinheit.zwo` aufs Handy laden, Menü → „Training“ → „ZWO importieren“: Name, 8:00, Intervallliste mit Watt.
   2. Simulator-Fahrt starten, Menü → „Training“ → „Einheit starten“: Die App springt auf die Trainingsseite (nach der Sparansicht). Oben Intervall, Ziel und Restzeit, Mitte die 3-s-Leistung auf Blau (▲ zu niedrig), Grün (● im Ziel) oder Rot (▼ zu hoch), unten das nächste Intervall.
@@ -33,8 +40,11 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
   4. Dauerlauf: Simulator-Fahrt mit Display aus bzw. dunkel 3 h laufen lassen, Akkustand vorher notieren. Danach in „Fahrten“ den Wert „Akku %/h“ ablesen (Ziel Sparansicht ≤ 8 %/h, AKK-6).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
-- **Merkposten Training (AP10, AP11):**
-  - Eine Einheit in `files/workouts/workout.zwo`. `WorkoutSession` lebt nur während der Fahrt; das Ende der Fahrt beendet sie. Der Sekundentakt läuft im Aufzeichnungsdienst, unabhängig vom GPS.
+- **Merkposten Training (AP10, AP11, AP12):**
+  - Einheiten je als `files/workouts/<id>.zwo` (`w<Zeit>`, die alte `workout.zwo` bleibt dabei). Importe werden unverändert abgelegt, Editor und Kopie schreiben die Datei neu (`WorkoutDraft.toZwo`); Textereignisse aus Zwift gehen dabei verloren.
+  - Watt und Puls stehen als eigene Attribute in der ZWO (`Watts`, `HrLow`/`HrHigh`, in `IntervalsT` mit `On`/`Off`). Zwift und andere übergehen sie; dort hat das Intervall dann kein Ziel.
+  - Pulsziel wird mit dem aktuellen Puls bewertet, Grenzen wie eingegeben (keine Toleranz).
+  - Rampen nur bei Einfahren, Rampe, Ausfahren; Wiederholungen nur aus Belastung und optional Erholung (wie ZWO `IntervalsT`). `WorkoutSession` lebt nur während der Fahrt; das Ende der Fahrt beendet sie. Der Sekundentakt läuft im Aufzeichnungsdienst, unabhängig vom GPS.
   - Die Einheit läuft bei Auto-Pause und manueller Fahrtpause weiter ([ANNAHME]); anhalten nur über den Knopf.
   - Starten oder Beenden ändert die Seitenzahl, der Pager beginnt dann neu (bei laufender Fahrt auf Seite 1 = Trainingsseite).
   - Zielbereich ±5 %, mindestens ±10 W (`TargetBand`, [ANNAHME]). Bewertet wird die 3-s-Leistung.
@@ -182,12 +192,12 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 **Deckt ab:** TRN-2 bis TRN-4
 
-### [ ] AP12 Trainingseditor (S)
-1. [ ] Einheiten anlegen, ändern, kopieren, geteilt in:
+### [T] AP12 Trainingseditor (S)
+1. [T] Einheiten anlegen, ändern, kopieren, geteilt in:
    - 1a. [x] `core`: Ziele in Watt und als Pulsbereich (`WorkoutStep`, Zielbereich für Puls, ZWO-Erweiterung `Watts`, `HrLow`/`HrHigh`); FTP nur noch für Ziele in % FTP nötig; Trainingsseite zeigt bei Pulsziel den Puls
    - 1b. [x] `core`: Editor-Modell mit Blöcken und Wiederholungen, Prüfung, Umwandlung von und zu `Workout`, ZWO-Schreiber (`core/WorkoutDraft`; Test: Schreiben und Zurücklesen, Import → Editor → Datei verlustfrei)
    - 1c. [T] Mehrere Einheiten (`files/workouts/<id>.zwo`, `training/WorkoutStore`): Import fügt hinzu, Liste im Menü „Training“, Einheit öffnen, starten, kopieren („… (Kopie)“), löschen mit Rückfrage
-   - 1d. [ ] Editor-Oberfläche: Name, Intervalle mit Art, Dauer, Ziel (W, % FTP, Puls, frei), Wiederholungsblöcke, Reihenfolge, Speichern
+   - 1d. [T] Editor-Oberfläche: Name, Intervalle mit Art, Dauer, Ziel (W, % FTP, Puls, frei), Wiederholungsblöcke, Reihenfolge, Speichern (`training/WorkoutEditor`, Eingaben als Text in `core/WorkoutForm`, Prüfung beim Speichern)
 
 **Deckt ab:** TRN-6 · **Danach Meilenstein M3.**
 
