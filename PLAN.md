@@ -2,12 +2,12 @@
 
 Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist ein eigener Commit und damit eine mögliche Haltestelle.
 
-**Größe:** S = klein, M = mittel. Was das in Prozent deines Limits heißt, zeigt `docs/verbrauch.csv` nach den ersten Paketen.
+**Größe:** S = klein, M = mittel. Wie viel pro Sitzung angegangen wird, entscheidet Simon nach Augenmaß (Limitprüfung seit AP11 abgeschafft; `docs/verbrauch.csv` bleibt als Verlauf).
 **Status:** `[ ]` offen · `[~]` angefangen · `[x]` fertig · `[T]` gebaut, Test durch Simon fehlt
 
 ## Stand
 
-- **Nächster Schritt:** AP10 und AP11 sind gebaut (Test AP11 unten), auf `main` gemeinsam mit Simons Zustimmung. Danach AP12 Trainingseditor. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP10 und AP11 sind auf `main` (`v1.0.26`), Test AP11 unten. Danach AP12 Trainingseditor. AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
 - **Test AP11 für Simon:**
   1. Unter „Datenseiten und Zonen“ eine FTP eintragen. `docs/testeinheit.zwo` aufs Handy laden, Menü → „Training“ → „ZWO importieren“: Name, 8:00, Intervallliste mit Watt.
   2. Simulator-Fahrt starten, Menü → „Training“ → „Einheit starten“: Die App springt auf die Trainingsseite (nach der Sparansicht). Oben Intervall, Ziel und Restzeit, Mitte die 3-s-Leistung auf Blau (▲ zu niedrig), Grün (● im Ziel) oder Rot (▼ zu hoch), unten das nächste Intervall.

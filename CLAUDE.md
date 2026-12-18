@@ -7,28 +7,8 @@ Mit Simon auf Deutsch sprechen, knapp und technisch genau. Er kennt C/C++, aber 
 
 1. In `PLAN.md` den Abschnitt „Stand“ und das nächste offene Paket lesen. Aus dem Lastenheft nur die dort genannten Anforderungen und Kapitel 5 lesen, nicht die ganze Datei.
 2. `git status` prüfen. Liegt angefangene Arbeit herum, zuerst diese abschließen oder zurücksetzen. Vor dem Zurücksetzen fragen.
-3. Limit prüfen (siehe unten) und danach die Arbeit auswählen.
-4. Schritt umsetzen, bauen, testen, committen, in `PLAN.md` abhaken. Dann erneut das Limit prüfen.
-5. Nach einem fertigen Paket anhalten und den Abschlussbericht geben. Ein weiteres Paket nur, wenn Simon es ausdrücklich verlangt hat.
-
-## Nutzungslimit
-
-Befehl: `python3 .claude/nutzungslimit.py --pruefen`. Er läuft **vor jedem Paket und nach jedem Schritt**.
-
-| Ausgabe | Verhalten |
-|---|---|
-| `FREI` | Paket der Größe S oder M beginnen |
-| `KLEIN` | nur ein S-Paket oder einen einzelnen Schritt beginnen |
-| `ABSCHLIESSEN` | nichts Neues. Laufenden Schritt lauffähig machen, committen, Stand schreiben, anhalten |
-| `STOPP` | sofort lauffähigen Stand sichern, Stand schreiben, anhalten |
-| `UNBEKANNT` | genau einen Schritt machen, danach Simon nach dem Wert aus `/usage` fragen |
-
-Verbrauch festhalten, immer zu Beginn und am Ende eines Pakets:
-`python3 .claude/nutzungslimit.py --log AP05 start` und `… --log AP05 ende`
-
-Vor einem neuen Paket in `docs/verbrauch.csv` nachsehen, was ähnlich große Pakete gekostet haben. Reicht der Rest erfahrungsgemäß nicht, nur einzelne Schritte einplanen und das sagen.
-
-In Cloud-Sitzungen gibt es keine Statuszeile, das Skript meldet dort `UNBEKANNT`. Nennt Simon die Werte aus `/usage`, sie in `.claude/nutzungslimit.json` eintragen (Format wie die Statuszeile sie schreibt: `zeit`, `limits.five_hour`, `limits.seven_day` mit `used_percentage` und `resets_at`).
+3. Schritt umsetzen, bauen, testen, committen, in `PLAN.md` abhaken.
+4. Nach einem fertigen Paket anhalten und den Abschlussbericht geben. Ein weiteres Paket nur, wenn Simon es ausdrücklich verlangt hat.
 
 ## Haltestellen
 
@@ -74,4 +54,4 @@ Secrets in GitHub Actions, Schlüsselmaterial nie committen: `SIGNING_KEYSTORE_B
 
 ## Abschlussbericht
 
-Höchstens 10 Zeilen: was jetzt geht, was Simon testen soll, offene Punkte, Verbrauch des Pakets, nächster Schritt. Zum Schluss empfehlen, vor dem nächsten Paket `/clear` einzugeben.
+Höchstens 10 Zeilen: was jetzt geht, was Simon testen soll, offene Punkte, nächster Schritt. Zum Schluss empfehlen, vor dem nächsten Paket `/clear` einzugeben.
