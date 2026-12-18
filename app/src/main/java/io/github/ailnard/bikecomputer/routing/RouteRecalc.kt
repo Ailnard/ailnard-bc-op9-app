@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.widget.Toast
 import io.github.ailnard.bikecomputer.core.BRouterRequest
 import io.github.ailnard.bikecomputer.core.GpxRoute
+import io.github.ailnard.bikecomputer.core.TurnInstructions
 import io.github.ailnard.bikecomputer.route.RouteImport
 import io.github.ailnard.bikecomputer.route.RouteStore
 import kotlinx.coroutines.CoroutineScope
@@ -30,8 +31,9 @@ object RouteRecalc {
                     BRouterRequest(listOf(start.lat to start.lon, end.lat to end.lon), maxRunningTimeS = MAX_RUNNING_TIME_S),
                 )
                 val named = r.route.copy(name = "BRouter: " + (route.name ?: "Route"))
-                withContext(Dispatchers.IO) { RouteStore.replace(app, named) }
-                named to r.hints.size
+                val turns = TurnInstructions.fromBRouter(r.copy(route = named))
+                withContext(Dispatchers.IO) { RouteStore.replace(app, named, turns) }
+                named to turns.size - 1 // ohne „Ziel erreicht“
             }
             val seconds = (SystemClock.elapsedRealtime() - t0) / 1000.0
             val text = result.fold(
