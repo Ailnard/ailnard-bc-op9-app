@@ -8,6 +8,8 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 ## Stand
 
 - **Nächster Schritt:** AP13 und AP14 sind auf `main` (`v1.0.29`). AP15 ist gebaut auf `claude/project-thread-po0fzl` (PR), Test AP15 unten; auf `main` erst mit Simons Zustimmung. Danach Tests AP13–AP15 und Meilenstein M4 (nur Simon gibt frei). AP12 ist auf `main`, M3 steht noch aus (nur Simon gibt frei). AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe korrigiert (`v1.0.27`), Test AP11 unten. AP09 ist auf `main` (`v1.0.25`); Meilensteine M1 und M2 gibt nur Simon frei. AP03 bis AP08 sind auf `main`. Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten). 
+- **AP16 (Fixes aus externem Review)** ist gebaut auf `claude/project-thread-z4hbir` (PR), auf `main` erst mit Simons Zustimmung. Schritt 1 mit `core`-Test geprüft, Schritte 2 und 3 nur gebaut.
+- **Test AP16 für Simon (nicht auf dem Handy getestet):** Normale Fahrt starten, beenden, zweite Fahrt starten und beenden: Unter „Fahrten“ stehen zwei getrennte Fahrten. Ein Speicherfehler lässt sich nicht gezielt auslösen; erscheint unten ein roter Balken „Speicherfehler …“, verschwindet er durch Tippen.
 - **Test AP13 für Simon (nur gebaut und mit `core`-Tests geprüft, nicht auf dem Handy getestet):**
   1. BRouter aus dem Play Store oder F-Droid installieren, einmal öffnen, Speicherort bestätigen und unter „Download Manager“ die Kacheln `E10_N45` und `E5_N45` laden (zusammen einige hundert MB, WLAN).
   2. Menü → „Karte“ → eine GPX-Route in der Region importieren → „Mit BRouter“. Erwartet: nach wenigen Sekunden „Route berechnet in … s: BRouter: … · … Hinweise“, die Linie folgt nun Straßen von Start zu Ziel. Ohne BRouter oder Kacheln erscheint eine deutsche Fehlermeldung.
@@ -253,10 +255,10 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 
 ## Nachbesserungen
 
-### [ ] AP16 Fixes aus externem Review (S)
+### [T] AP16 Fixes aus externem Review (S)
 1. [x] Beendetes `current.log` (Stop geschrieben, Umbenennen fehlgeschlagen oder Prozess beendet) vor einer neuen Fahrt archivieren, Fehler beim Umbenennen melden statt anzuhängen (`core/RideLogStore`, Test)
 2. [T] Routenwechsel: eigene Temp-Datei je Vorgang, Prüfung „alte Route noch aktiv“ und Austausch unter derselben Sperre (`route/RouteStore`)
-3. [ ] Speicherfehler während der Fahrt und beim Beenden am Lenker anzeigen statt nur im Android-Log
+3. [T] Speicherfehler während der Fahrt und beim Beenden am Lenker anzeigen statt nur im Android-Log
 
 ## Ideen für später
 

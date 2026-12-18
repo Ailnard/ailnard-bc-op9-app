@@ -83,6 +83,8 @@ data class RecordingStatus(
     val offRoute: Boolean = false,
     /** Nächster Abbiegehinweis (NAV-1), `null` ohne Hinweise, Position oder abseits der Route. */
     val nextTurn: NextTurn? = null,
+    /** Speicherfehler seit dem Start (z. B. voller Speicher), `null` ohne Fehler. Bleibt bis zum Wegtippen. */
+    val storageError: String? = null,
 )
 
 /**
@@ -113,6 +115,11 @@ class RecordingService : Service() {
 
         private val _status = MutableStateFlow(RecordingStatus())
         val status: StateFlow<RecordingStatus> = _status
+
+        /** Speicherfehler gesehen: Hinweis ausblenden. */
+        fun dismissStorageError() {
+            _status.value = _status.value.copy(storageError = null)
+        }
 
         /** Neue Fahrt starten oder mit [resume] die abgebrochene Fahrt fortsetzen. */
         fun start(context: Context, simulated: Boolean, resume: Boolean = false) {
@@ -240,6 +247,7 @@ class RecordingService : Service() {
             return
         }
         if (!openLog(resume)) {
+            _status.value = _status.value.copy(storageError = "Fahrt nicht gestartet: Speicher nicht beschreibbar")
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
             return
@@ -308,7 +316,7 @@ class RecordingService : Service() {
                 try {
                     log?.append(BatteryReading(System.currentTimeMillis(), percent, charging))
                 } catch (e: Exception) {
-                    Log.e(TAG, "Akkustand nicht gespeichert", e)
+                    storageFailed("Akkustand nicht gespeichert", e)
                 }
             }
         }
@@ -339,7 +347,7 @@ class RecordingService : Service() {
         try {
             log?.append(event)
         } catch (e: Exception) {
-            Log.e(TAG, "Ereignis nicht gespeichert", e)
+            storageFailed("Ereignis nicht gespeichert", e)
         }
         computer.onEvent(event)
         _status.value = _status.value.copy(stats = computer.stats(event.timeMs))
@@ -348,10 +356,12 @@ class RecordingService : Service() {
     private fun end() {
         stopSources()
         val stop = RideEvent.Stop(System.currentTimeMillis())
-        log?.let { runCatching { it.finish(stop) } }
+        val failed = log?.let { l -> runCatching { l.finish(stop) }.exceptionOrNull() }
+        if (failed != null) Log.e(TAG, "Fahrt nicht abgelegt", failed)
         log = null
         computer.onEvent(stop)
-        _status.value = _status.value.copy(running = false, stats = computer.stats(stop.timeMs), route = null, offRoute = false, nextTurn = null)
+        val error = if (failed != null) "Fahrt nicht vollständig gespeichert" else _status.value.storageError
+        _status.value = _status.value.copy(running = false, storageError = error, stats = computer.stats(stop.timeMs), route = null, offRoute = false, nextTurn = null)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -405,11 +415,19 @@ class RecordingService : Service() {
         wakeLock = null
     }
 
+    /** Fehler beim Schreiben ins Protokoll: ins Log und sichtbar am Lenker (erster Fehler bleibt stehen). */
+    private fun storageFailed(what: String, e: Exception) {
+        Log.e(TAG, what, e)
+        if (_status.value.storageError == null) {
+            _status.value = _status.value.copy(storageError = "Speicherfehler: Aufzeichnung unvollständig")
+        }
+    }
+
     private fun onSample(sample: Sample) {
         try {
             log?.append(sample)
         } catch (e: Exception) {
-            Log.e(TAG, "Datenpunkt nicht gespeichert", e)
+            storageFailed("Datenpunkt nicht gespeichert", e)
         }
         computer.onSample(sample)
         val match = routeGuide.onSample(sample)

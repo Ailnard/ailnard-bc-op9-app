@@ -12,6 +12,7 @@ import io.github.ailnard.bikecomputer.route.RouteImport
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -187,7 +188,22 @@ fun MainPager(menu: @Composable () -> Unit) {
         }
         // Abweichung von der Route über jeder Seite (KAR-4).
         if (status.running && status.offRoute) OffRouteBanner(status.route?.offRouteM, Modifier.align(Alignment.TopCenter))
+        // Speicherfehler über jeder Seite, auch nach dem Beenden; Tippen blendet aus.
+        status.storageError?.let { StorageErrorBanner(it, Modifier.align(Alignment.BottomCenter)) }
     }
+}
+
+@Composable
+private fun StorageErrorBanner(text: String, modifier: Modifier) {
+    Text(
+        text,
+        modifier.fillMaxWidth().background(Color(0xFFD00000)).clickable { RecordingService.dismissStorageError() }
+            .padding(vertical = 16.dp, horizontal = 8.dp),
+        color = Color.White,
+        fontSize = 24.sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable
