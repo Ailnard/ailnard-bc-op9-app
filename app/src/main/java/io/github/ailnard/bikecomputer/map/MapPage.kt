@@ -22,11 +22,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.ailnard.bikecomputer.core.NextTurn
 import io.github.ailnard.bikecomputer.core.DataField
 import io.github.ailnard.bikecomputer.core.ElevationProfile
 import io.github.ailnard.bikecomputer.core.GpxRoute
 import io.github.ailnard.bikecomputer.core.HeadingTracker
 import io.github.ailnard.bikecomputer.route.RouteStore
+import io.github.ailnard.bikecomputer.nav.TurnBanner
 import io.github.ailnard.bikecomputer.pages.Divider
 import io.github.ailnard.bikecomputer.pages.FieldRows
 import io.github.ailnard.bikecomputer.pages.PageSnapshot
@@ -76,7 +78,7 @@ fun MapPage(light: Boolean, northUp: Boolean, fields: List<DataField>, snapshot:
 
     val textColor = if (light) Color.DarkGray else Color.Gray
     Column(Modifier.fillMaxSize()) {
-        MapArea(active, style, error, position, route, profile, status.route?.alongM, status.running, northUp, light, textColor, Modifier.fillMaxWidth().weight(0.6f))
+        MapArea(active, style, error, position, route, profile, status.route?.alongM, status.running, status.nextTurn, northUp, light, textColor, Modifier.fillMaxWidth().weight(0.6f))
         Divider(horizontal = true)
         FieldRows(fields.chunked(2), snapshot, Modifier.fillMaxWidth().weight(0.4f))
     }
@@ -92,6 +94,7 @@ private fun MapArea(
     profile: ElevationProfile?,
     alongM: Double?,
     running: Boolean,
+    nextTurn: NextTurn?,
     northUp: Boolean,
     light: Boolean,
     textColor: Color,
@@ -119,6 +122,8 @@ private fun MapArea(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        // Abbiegehinweis oben über der Karte (NAV-1).
+        nextTurn?.let { TurnBanner(it, light, Modifier.align(Alignment.TopCenter).fillMaxWidth()) }
         // Höhenprofil unten über der Karte (KAR-5), der OSM-Hinweis steht dann darüber.
         val strip = profile != null
         if (profile != null) {

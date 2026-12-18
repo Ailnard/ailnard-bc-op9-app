@@ -7,13 +7,19 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** AP12 ist auf `main`; danach Meilenstein M3 (nur Simon gibt frei). Stufe 4 Navigation läuft auf `claude/project-thread-po0fzl` (PR): AP13 ist gebaut, Test AP13 unten; als Nächstes AP14 (erst auf Simons Wort). AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. AP12 Trainingseditor ist fertig auf `claude/project-thread-y0npls` (PR), Test AP12 unten; auf `main` erst mit Simons Zustimmung. Danach Meilenstein M3 (nur Simon gibt frei). AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP12 ist auf `main`; danach Meilenstein M3 (nur Simon gibt frei). Stufe 4 Navigation läuft auf `claude/project-thread-po0fzl` (PR): AP13 und AP14 sind gebaut, Tests AP13 und AP14 unten; als Nächstes AP15 (erst auf Simons Wort). AP10 und AP11 sind auf `main` (`v1.0.26`), Kartenknöpfe unter der Statusleiste korrigiert (`v1.0.27`), Test AP11 unten. AP12 Trainingseditor ist fertig auf `claude/project-thread-y0npls` (PR), Test AP12 unten; auf `main` erst mit Simons Zustimmung. Danach Meilenstein M3 (nur Simon gibt frei). AP09 ist auf `main` (`v1.0.25`). Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Karte (AP08, siehe unten).
 - **Test AP13 für Simon (nur gebaut und mit `core`-Tests geprüft, nicht auf dem Handy getestet):**
   1. BRouter aus dem Play Store oder F-Droid installieren, einmal öffnen, Speicherort bestätigen und unter „Download Manager“ die Kacheln `E10_N45` und `E5_N45` laden (zusammen einige hundert MB, WLAN).
   2. Menü → „Karte“ → eine GPX-Route in der Region importieren → „Mit BRouter“. Erwartet: nach wenigen Sekunden „Route berechnet in … s: BRouter: … · … Hinweise“, die Linie folgt nun Straßen von Start zu Ziel. Ohne BRouter oder Kacheln erscheint eine deutsche Fehlermeldung.
   3. Achtung: Die berechnete Route ersetzt die importierte. Danach die GPX bei Bedarf neu importieren.
   4. GPX-Hinweise: eine Komoot-GPX importieren. Nach „Route geladen“ folgt nach einigen Sekunden „… Abbiegehinweise, davon … aus der Kurvenform“. Erwartet: etwa so viele Hinweise wie Abbiegungen bei Komoot, wenige aus der Kurvenform. Bitte beide Zahlen und die Komoot-Zahl melden. Angezeigt werden die Hinweise erst ab AP14.
   5. Ohne BRouter (oder Kacheln) muss die Meldung „ohne BRouter“ bzw. den Fehler nennen; alle Hinweise kommen dann aus der Kurvenform.
+- **Test AP14 für Simon (nur gebaut und mit `core`-Tests geprüft, nicht auf dem Handy getestet):**
+  1. GPX mit Abbiegungen in der Nähe importieren, warten bis „… Abbiegehinweise“ erscheint, Fahrt starten und losfahren.
+  2. Kartenseite: oben über der Karte die Hinweisleiste mit Pfeil, Entfernung und Text. Etwa 30 s vor der Abbiegung (bei 25 km/h gut 200 m) zwei kurze Töne mit Vibration, etwa 8 s vorher (gut 50 m) ein langer Ton; das Display wird jeweils hell.
+  3. Mit laufender Trainingseinheit: dieselbe Leiste oben auf der Trainingsseite, Vorgabe bleibt lesbar (NAV-5).
+  4. Bitte melden: Kommen die Ansagen zu früh oder zu spät? Sind die Töne von „Route verlassen“ und von der Trainingseinheit zu unterscheiden? Pfeile verständlich, besonders Kreisverkehr und Wenden?
+  5. Abseits der Route verschwindet die Leiste und es gibt nur die Abweichungswarnung.
 - **Test AP12 für Simon:**
   1. Menü → „Training“: Die bisher importierte Einheit steht in der Liste. „ZWO importieren“ fügt eine weitere hinzu, statt sie zu ersetzen.
   2. „Neu“: Vorlage (Einfahren, 4 × Intervall/Erholung, Ausfahren). Namen ändern, „+ Intervall“ und „+ Wiederholung“, ▲/▼, „Verdoppeln“, „Entfernen“ ausprobieren. Oben steht die Gesamtdauer. Dauer als „m:ss“ oder ganze Minuten.
@@ -223,11 +229,11 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 
 **Deckt ab:** NAV-2, Grundlage für NAV-1
 
-### [ ] AP14 Abbiegehinweise (M)
+### [T] AP14 Abbiegehinweise (M)
 1. [x] `core/TurnAnnouncer`: nächster Hinweis aus `RouteMatcher`-Fortschritt, Vorankündigung und Ansage nach Zeit bis zur Abbiegung (etwa 200 m und 50 m bei 25 km/h, [ANNAHME]: 30 s und 8 s, mindestens 50 m bzw. 20 m), jede Stufe nur einmal; Tests mit dem Simulator; Kurvenform übergeht zusammengeknäulte Abschnitte (GPS-Zittern beim Stehen)
-2. [ ] Anzeige mit Pfeil, Entfernung und ggf. Straßenname, Ton, Display aufhellen (wie Sperre/Sparansicht, `core/Brightness`); Hinweisleiste auf Kartenseite und Trainingsseite (NAV-5), geteilt in:
+2. [T] Anzeige mit Pfeil, Entfernung und ggf. Straßenname, Ton, Display aufhellen (wie Sperre/Sparansicht, `core/Brightness`); Hinweisleiste auf Kartenseite und Trainingsseite (NAV-5), geteilt in:
    - 2a. [T] Dienst: `RouteGuide` mit `TurnAnnouncer` und `RouteStore.turns`, nächster Hinweis im `RecordingStatus`; Signale „Abbiegung voraus“ (zwei kurze Töne) und „Jetzt abbiegen“ (ein langer Ton), Display wird hell
-   - 2b. [ ] Oberfläche: Hinweisleiste mit Pfeil (eigene Vektorpfeile je `TurnType`, Kreisverkehr mit Ausfahrt), Entfernung und Straße; oben auf Karten- und Trainingsseite, nur mit Route und auf der Route
+   - 2b. [T] Oberfläche (`nav/TurnBanner`, Texte in `core/TurnText`): Hinweisleiste mit Pfeil (eigene Vektorpfeile je `TurnType`, Kreisverkehr mit Ausfahrt), Entfernung und Straße; oben auf Karten- und Trainingsseite, nur mit Route und auf der Route
 
 **Deckt ab:** NAV-1, NAV-5
 

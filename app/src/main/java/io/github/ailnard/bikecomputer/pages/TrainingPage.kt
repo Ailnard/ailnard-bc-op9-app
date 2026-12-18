@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ailnard.bikecomputer.core.TargetBand
+import io.github.ailnard.bikecomputer.nav.TurnBanner
 import io.github.ailnard.bikecomputer.training.WorkoutSession
 import io.github.ailnard.bikecomputer.training.stepLine
 import io.github.ailnard.bikecomputer.training.targetText
@@ -46,6 +47,8 @@ fun TrainingPage(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int, locked:
     val session by WorkoutSession.status.collectAsState()
     Column(Modifier.fillMaxSize().background(colors.background)) {
         StatusLine(snapshot, pageIndex, pageCount, locked, onLock)
+        // Abbiegehinweis über der Trainingsvorgabe (NAV-5).
+        snapshot.nextTurn?.let { TurnBanner(it, light = colors == PageColors.SUN, Modifier.fillMaxWidth()) }
         val s = session
         if (s == null) {
             Text("Keine Einheit", Modifier.padding(16.dp), color = colors.label)

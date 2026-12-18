@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.ailnard.bikecomputer.core.NextTurn
 import io.github.ailnard.bikecomputer.core.DataField
 import io.github.ailnard.bikecomputer.core.DataFields
 import io.github.ailnard.bikecomputer.core.DisplayContext
@@ -56,7 +57,13 @@ val LocalPageColors = staticCompositionLocalOf { PageColors.BLACK }
 val TOUCH_MIN = (14 / 25.4 * 160).dp
 
 /** Was eine Datenseite zeichnet: ein Abzug der Werte zu einem Sekundentakt. */
-data class PageSnapshot(val stats: RideStats?, val ctx: DisplayContext, val simulated: Boolean)
+data class PageSnapshot(
+    val stats: RideStats?,
+    val ctx: DisplayContext,
+    val simulated: Boolean,
+    /** Nächster Abbiegehinweis (NAV-1), `null` ohne Route mit Hinweisen. */
+    val nextTurn: NextTurn? = null,
+)
 
 /**
  * Liefert einmal pro Sekunde, auf die volle Sekunde, einen neuen Abzug (AKK-1).
@@ -87,7 +94,7 @@ private fun takeSnapshot(context: Context): PageSnapshot {
         heartRateZones = settings.heartRateZones,
         route = status.route,
     )
-    return PageSnapshot(status.stats, ctx, status.simulated)
+    return PageSnapshot(status.stats, ctx, status.simulated, status.nextTurn)
 }
 
 /** Eine Datenseite mit 1 bis 8 Feldern auf reinem Schwarz (ANZ-1, ANZ-3). */
