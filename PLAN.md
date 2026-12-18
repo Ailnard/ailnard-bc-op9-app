@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker und Wischen im Kreis (AP05; Sonnendesign und Sperre von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Export und Akku (AP06/AP07, siehe unten), Karte (AP08, siehe unten).
+- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
 - **Test AP08 für Simon:**
   1. Flugmodus an. Menü → „Karte“: Testkarte Florenz mit Straßen, Gebäuden, Wasser und deutschen Namen. Verschieben und Zoomen gehen.
   2. Regionsauszug nach `docs/karten.md` am PC erstellen, aufs Handy kopieren, „Karte importieren“. Danach zeigt die Karte die Region; Größe und Zoomstufen stehen unten links.
@@ -131,7 +131,10 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 **Deckt ab:** KAR-1, KAR-2, AKK-4
 
 ### [ ] AP09 GPX-Route (M)
-1. [ ] GPX lesen, auch über „Teilen“
+1. [ ] GPX lesen, auch über „Teilen“, geteilt in:
+   - 1a. [x] `core`: GPX-Parser (Track- und Routenpunkte, Höhe optional), Streckenlänge und Höhenmeter je Punkt (`core/GpxRoute`)
+   - 1b. [ ] Import in der App: Knopf und „Teilen“/„Öffnen mit“ aus anderen Apps, Route in `files/routes/` gespeichert, Löschen
+   - 1c. [ ] Route als deutliche Linie auf der Karte (Karten- und Wischseite)
 2. [ ] Position auf der Route bestimmen. Tests mit Schleifen und doppelt befahrenen Strecken
 3. [ ] Abweichungswarnung, Reststrecke, Höhenprofil
 
