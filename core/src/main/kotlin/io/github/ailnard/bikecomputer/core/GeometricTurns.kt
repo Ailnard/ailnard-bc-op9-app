@@ -16,6 +16,9 @@ object GeometricTurns {
 
     private const val STEP_M = 5.0
 
+    /** Luftlinie mindestens dieser Anteil der Strecke, sonst zählt der Abschnitt nicht als gerichtet. */
+    private const val MIN_STRAIGHTNESS = 0.6
+
     /** Abstand, unter dem zwei Hinweise als einer gelten. */
     const val MERGE_M = 30.0
 
@@ -36,7 +39,7 @@ object GeometricTurns {
             val end = minOf(range.endInclusive, route.lengthM - ARM_M)
             while (s <= end) {
                 val d = turnAngle(route, s)
-                if (abs(d) >= MIN_ANGLE_DEG) {
+                if (d != null && abs(d) >= MIN_ANGLE_DEG) {
                     val c = cluster
                     if (c != null && s - lastS <= 2 * STEP_M && (c.second > 0) == (d > 0)) {
                         if (abs(d) > abs(c.second)) cluster = s to d
@@ -68,11 +71,17 @@ object GeometricTurns {
         return GpxTurns(all, geometric.size)
     }
 
-    /** Richtungswechsel bei Strecke [s] in Grad, positiv = rechts. */
-    fun turnAngle(route: GpxRoute, s: Double): Double {
+    /**
+     * Richtungswechsel bei Strecke [s] in Grad, positiv = rechts. `null`, wenn die Linie vor oder nach dem
+     * Punkt zusammengeknäult ist (GPS-Zittern beim Stehen in aufgezeichneten Tracks): dort gibt es keine Richtung.
+     */
+    fun turnAngle(route: GpxRoute, s: Double): Double? {
         val a = pointAt(route, s - ARM_M)
         val b = pointAt(route, s)
         val c = pointAt(route, s + ARM_M)
+        val minChord = ARM_M * MIN_STRAIGHTNESS
+        if (RideComputer.distanceM(a.first, a.second, b.first, b.second) < minChord) return null
+        if (RideComputer.distanceM(b.first, b.second, c.first, c.second) < minChord) return null
         val inDeg = HeadingTracker.bearingDeg(a.first, a.second, b.first, b.second)
         val outDeg = HeadingTracker.bearingDeg(b.first, b.second, c.first, c.second)
         var d = outDeg - inDeg
