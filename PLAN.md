@@ -238,8 +238,12 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 **Deckt ab:** NAV-1, NAV-5
 
 ### [ ] AP15 Neuberechnung und Zielwahl (M)
-1. [ ] `core/RerouteController`: Auslöser ist die Abweichungswarnung (`OffRouteMonitor`, 40 m/5 s); Anfrage zurück zur Route (Wiedereinstieg vorn) oder direkt zum Ziel, je nachdem was kürzer ist ([ANNAHME]); höchstens eine Anfrage je 30 s, `maxRunningTime` 15 s (M4)
-2. [ ] Ziel durch langes Tippen auf die Karte, Profile Rennrad (`fastbike`) und Gravel (`gravel`), Wahl merken
+1. [ ] `core/RerouteController`: Auslöser ist die Abweichungswarnung (`OffRouteMonitor`, 40 m/5 s); Anfrage zurück zur Route (Wiedereinstieg vorn) oder direkt zum Ziel, je nachdem was kürzer ist ([ANNAHME]); höchstens eine Anfrage je 30 s, `maxRunningTime` 15 s (M4), geteilt in:
+   - 1a. [ ] `core/Reroute`: Wartezeit zwischen Anfragen, Plan (Wiedereinstieg 300 m vor der letzten Position auf der Route; direkt zum Ziel, wenn die Luftlinie zum Ziel kürzer ist als die halbe Reststrecke ab Wiedereinstieg, [ANNAHME]), neue Route = BRouter-Stück + Rest der alten Route mit ihren Hinweisen
+   - 1b. [T] Dienst: bei Abweichungswarnung BRouter fragen, neue Route als aktive Route speichern (die alte GPX wird dabei ersetzt)
+2. [ ] Ziel durch langes Tippen auf die Karte, Profile Rennrad (`fastbike`) und Gravel (`gravel`), Wahl merken, geteilt in:
+   - 2a. [T] Profil Rennrad/Gravel im Menü „Karte“ wählen und merken (`routing/RoutingProfile`), gilt für alle BRouter-Anfragen
+   - 2b. [T] Menü „Karte“: langes Tippen → „Route hierher“ ab der aktuellen Position (laufende Fahrt oder letzte bekannte GPS-Position)
 
 **Deckt ab:** NAV-3, NAV-4 · **Danach Meilenstein M4.**
 
