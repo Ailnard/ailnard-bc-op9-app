@@ -19,6 +19,15 @@ import android.os.BatteryManager
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
+import java.util.Locale
+import io.github.ailnard.bikecomputer.routing.RoutingProfile
+import io.github.ailnard.bikecomputer.routing.BRouterClient
+import io.github.ailnard.bikecomputer.core.RerouteTarget
+import io.github.ailnard.bikecomputer.core.RerouteController
+import io.github.ailnard.bikecomputer.core.Reroute
+import io.github.ailnard.bikecomputer.core.BRouterRequest
+import android.widget.Toast
+import android.os.SystemClock
 import io.github.ailnard.bikecomputer.MainActivity
 import io.github.ailnard.bikecomputer.R
 import io.github.ailnard.bikecomputer.core.NextTurn
@@ -90,6 +99,7 @@ class RecordingService : Service() {
 
     companion object {
         private const val TAG = "RecordingService"
+        private const val REROUTE_MAX_S = 15
         private const val CHANNEL_ID = "recording"
         private const val NOTIFICATION_ID = 1
         private const val ACTION_START = "start"
@@ -133,6 +143,7 @@ class RecordingService : Service() {
     private var computer = RideComputer()
     private val signals by lazy { Signals(this) }
     private val routeGuide by lazy { RouteGuide(signals) }
+    private val reroute = RerouteController()
     private var routeJob: Job? = null
     private var workoutJob: Job? = null
     private val locationListener = LocationListener { loc ->
@@ -388,6 +399,7 @@ class RecordingService : Service() {
         workoutJob = null
         WorkoutSession.stop()
         routeGuide.setRoute(null)
+        reroute.reset()
         getSystemService(LocationManager::class.java).removeUpdates(locationListener)
         wakeLock?.let { if (it.isHeld) it.release() }
         wakeLock = null
@@ -406,6 +418,41 @@ class RecordingService : Service() {
             sampleCount = s.sampleCount + 1, last = sample, stats = computer.stats(sample.timeMs),
             route = match, offRoute = routeGuide.offRoute, nextTurn = routeGuide.nextTurn,
         )
+        maybeReroute(sample)
+    }
+
+    /**
+     * Neuberechnung nach Verlassen der Route (NAV-3): bei stehender Abweichungswarnung höchstens alle 30 s
+     * eine BRouter-Anfrage (15 s Rechenzeit, M4). Die neue Route ersetzt die aktive; Fehler bleiben still,
+     * die Warnung bleibt dann stehen und es wird nach der Wartezeit neu versucht.
+     */
+    private fun maybeReroute(sample: Sample) {
+        val lat = sample.lat ?: return
+        val lon = sample.lon ?: return
+        val route = RouteStore.route.value ?: return
+        if (!reroute.shouldRequest(routeGuide.offRoute, sample.timeMs)) return
+        val plan = Reroute.plan(route, routeGuide.lastOnRouteAlongM, lat, lon)
+        val oldTurns = RouteStore.turns.value
+        scope.launch {
+            val t0 = SystemClock.elapsedRealtime()
+            try {
+                val result = BRouterClient.route(
+                    this@RecordingService,
+                    BRouterRequest(plan.points, RoutingProfile.get(this@RecordingService).brouter, REROUTE_MAX_S),
+                )
+                val (newRoute, newTurns) = withContext(Dispatchers.Default) { Reroute.merge(route, oldTurns, plan, result) }
+                if (RouteStore.route.value !== route) return@launch // inzwischen andere Route
+                withContext(Dispatchers.IO) { RouteStore.replace(this@RecordingService, newRoute, newTurns) }
+                val s = (SystemClock.elapsedRealtime() - t0) / 1000.0
+                val how = if (plan.target == RerouteTarget.DIRECT) "direkt zum Ziel" else "zurück zur Route"
+                Toast.makeText(this@RecordingService, String.format(Locale.GERMANY, "Neu berechnet in %.1f s, %s", s, how), Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.w(TAG, "Neuberechnung fehlgeschlagen", e)
+            } finally {
+                reroute.finished()
+            }
+        }
     }
 
     @SuppressLint("MissingPermission") // Die Activity startet den Dienst erst nach erteilter Berechtigung.

@@ -22,6 +22,10 @@ class RouteGuide(private val signals: Signals) {
     private var turns: List<TurnInstruction>? = null
     private var announcer: TurnAnnouncer? = null
 
+    /** Letzte Position auf der Route (innerhalb 40 m), Ausgangspunkt der Neuberechnung (NAV-3). */
+    var lastOnRouteAlongM: Double? = null
+        private set
+
     /** Nächster Abbiegehinweis nach dem letzten GPS-Punkt, `null` ohne Hinweise, Position oder abseits der Route. */
     var nextTurn: NextTurn? = null
         private set
@@ -35,6 +39,7 @@ class RouteGuide(private val signals: Signals) {
         turns = null
         announcer = null
         nextTurn = null
+        lastOnRouteAlongM = null
     }
 
     /** Hinweise zur aktiven Route; kommen nach dem Import mit Verzögerung (Berechnung im Hintergrund). */
@@ -60,6 +65,7 @@ class RouteGuide(private val signals: Signals) {
             OffRouteMonitor.Event.CLEAR -> signals.play(Signals.Kind.BACK_ON_ROUTE)
             null -> Unit
         }
+        if (match != null && match.offRouteM <= RouteMatcher.MATCH_M) lastOnRouteAlongM = match.alongM
         val update = announcer?.update(match?.alongM, sample.speedMps, onRoute = match != null && !monitor.warning)
         nextTurn = update?.next
         when (update?.announce) {
