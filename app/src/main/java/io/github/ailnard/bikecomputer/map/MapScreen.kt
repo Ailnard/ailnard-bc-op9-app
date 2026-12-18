@@ -85,7 +85,7 @@ fun MapScreen(onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val current = map
         if (current != null && !importing) {
-            OfflineMap(current.second, current.first.header, position = null, northUp = true, gestures = true, Modifier.fillMaxSize())
+            OfflineMap(current.second, current.first.header, position = null, northUp = true, gestures = true, Modifier.fillMaxSize(), route = route)
         }
         Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (importing) {

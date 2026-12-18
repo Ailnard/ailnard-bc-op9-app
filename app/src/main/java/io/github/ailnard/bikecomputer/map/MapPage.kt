@@ -22,7 +22,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.ailnard.bikecomputer.core.DataField
+import io.github.ailnard.bikecomputer.core.GpxRoute
 import io.github.ailnard.bikecomputer.core.HeadingTracker
+import io.github.ailnard.bikecomputer.route.RouteStore
 import io.github.ailnard.bikecomputer.pages.Divider
 import io.github.ailnard.bikecomputer.pages.FieldRows
 import io.github.ailnard.bikecomputer.pages.PageSnapshot
@@ -44,6 +46,8 @@ fun MapPage(light: Boolean, northUp: Boolean, fields: List<DataField>, snapshot:
     var style by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
 
+    val route by RouteStore.route.collectAsState()
+    LaunchedEffect(Unit) { withContext(Dispatchers.IO) { RouteStore.load(context) } }
     LaunchedEffect(Unit) {
         runCatching { withContext(Dispatchers.IO) { MapFiles.active(context) } }
             .onSuccess { active = it }.onFailure { error = it.message ?: it.toString() }
@@ -69,7 +73,7 @@ fun MapPage(light: Boolean, northUp: Boolean, fields: List<DataField>, snapshot:
 
     val textColor = if (light) Color.DarkGray else Color.Gray
     Column(Modifier.fillMaxSize()) {
-        MapArea(active, style, error, position, status.running, northUp, light, textColor, Modifier.fillMaxWidth().weight(0.6f))
+        MapArea(active, style, error, position, route, status.running, northUp, light, textColor, Modifier.fillMaxWidth().weight(0.6f))
         Divider(horizontal = true)
         FieldRows(fields.chunked(2), snapshot, Modifier.fillMaxWidth().weight(0.4f))
     }
@@ -81,6 +85,7 @@ private fun MapArea(
     style: String?,
     error: String?,
     position: MapPosition?,
+    route: GpxRoute?,
     running: Boolean,
     northUp: Boolean,
     light: Boolean,
@@ -91,7 +96,7 @@ private fun MapArea(
         val a = active
         val s = style
         if (a != null && s != null) {
-            OfflineMap(s, a.header, position, northUp, gestures = false, Modifier.fillMaxSize())
+            OfflineMap(s, a.header, position, northUp, gestures = false, Modifier.fillMaxSize(), route = route)
         }
         // Fängt Berührungen ab, ohne sie zu verbrauchen: Die Karte bekommt keine Gesten,
         // das Wischen zur nächsten Seite funktioniert auch über der Karte.

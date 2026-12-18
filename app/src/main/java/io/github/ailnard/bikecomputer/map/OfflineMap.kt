@@ -30,6 +30,14 @@ import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
+import io.github.ailnard.bikecomputer.core.GpxRoute
 
 /** Eigene Position für die Karte, aus dem Aufzeichnungsdienst (kein zweiter GPS-Empfänger). */
 data class MapPosition(val lat: Double, val lon: Double, val headingDeg: Double?, val accuracyM: Double?)
@@ -50,12 +58,14 @@ fun OfflineMap(
     northUp: Boolean,
     gestures: Boolean,
     modifier: Modifier = Modifier,
+    route: GpxRoute? = null,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val mapView = remember { createMapView(context) }
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var locationReady by remember { mutableStateOf(false) }
+    var loadedStyle by remember { mutableStateOf<Style?>(null) }
     var heightPx by remember { mutableIntStateOf(0) }
 
     DisposableEffect(lifecycle, mapView) {
@@ -102,7 +112,9 @@ fun OfflineMap(
     // aktiviert und übersteht spätere Stilwechsel.
     LaunchedEffect(map, styleJson) {
         val m = map ?: return@LaunchedEffect
+        loadedStyle = null
         m.setStyle(Style.Builder().fromJson(styleJson)) { style ->
+            loadedStyle = style
             if (!locationReady && hasLocationPermission(context)) {
                 m.locationComponent.activateLocationComponent(
                     LocationComponentActivationOptions.Builder(context, style)
@@ -115,6 +127,13 @@ fun OfflineMap(
                 locationReady = true
             }
         }
+    }
+
+    // Route als deutliche Linie (KAR-3): über Straßen, unter den Beschriftungen. Nach jedem Stilwechsel neu.
+    LaunchedEffect(loadedStyle, route) {
+        val style = loadedStyle ?: return@LaunchedEffect
+        if (!style.isFullyLoaded) return@LaunchedEffect
+        showRoute(style, route)
     }
 
     LaunchedEffect(locationReady, position, northUp, heightPx) {
@@ -143,6 +162,41 @@ fun OfflineMap(
         if (lc.cameraMode != mode) lc.cameraMode = mode
         // Oberer Abstand = halbe Höhe: Die Position steht bei 3/4 der Höhe, also im unteren Drittel (KAR-2).
         lc.paddingWhileTracking(doubleArrayOf(0.0, heightPx / 2.0, 0.0, 0.0), 0)
+    }
+}
+
+private const val ROUTE_SOURCE = "route"
+private const val ROUTE_CASING = "route-rand"
+private const val ROUTE_LINE = "route-linie"
+
+/** Setzt oder entfernt die Routenlinie. Kräftiges Magenta mit weißem Rand: auf heller und dunkler Karte gut sichtbar. */
+private fun showRoute(style: Style, route: GpxRoute?) {
+    style.removeLayer(ROUTE_LINE)
+    style.removeLayer(ROUTE_CASING)
+    style.removeSource(ROUTE_SOURCE)
+    if (route == null) return
+    val line = LineString.fromLngLats(route.points.map { Point.fromLngLat(it.lon, it.lat) })
+    style.addSource(GeoJsonSource(ROUTE_SOURCE, line))
+    val casing = LineLayer(ROUTE_CASING, ROUTE_SOURCE).withProperties(
+        PropertyFactory.lineColor("#FFFFFF"),
+        PropertyFactory.lineWidth(10f),
+        PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+        PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+    )
+    val top = LineLayer(ROUTE_LINE, ROUTE_SOURCE).withProperties(
+        PropertyFactory.lineColor("#E6007E"),
+        PropertyFactory.lineWidth(6f),
+        PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+        PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+    )
+    // Unter die erste Beschriftungsebene, damit Orts- und Straßennamen lesbar bleiben.
+    val firstLabel = style.layers.firstOrNull { it is SymbolLayer }?.id
+    if (firstLabel != null) {
+        style.addLayerBelow(casing, firstLabel)
+        style.addLayerBelow(top, firstLabel)
+    } else {
+        style.addLayer(casing)
+        style.addLayer(top)
     }
 }
 

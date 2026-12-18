@@ -131,10 +131,10 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 **Deckt ab:** KAR-1, KAR-2, AKK-4
 
 ### [ ] AP09 GPX-Route (M)
-1. [ ] GPX lesen, auch über „Teilen“, geteilt in:
+1. [T] GPX lesen, auch über „Teilen“, geteilt in:
    - 1a. [x] `core`: GPX-Parser (Track- und Routenpunkte, Höhe optional), Streckenlänge und Höhenmeter je Punkt (`core/GpxRoute`)
    - 1b. [T] Import in der App: Knopf und „Teilen“/„Öffnen mit“ aus anderen Apps, Route in `files/routes/` gespeichert, Löschen (`route/RouteStore`, `route/RouteImport`, Knöpfe unter Menü → „Karte“)
-   - 1c. [ ] Route als deutliche Linie auf der Karte (Karten- und Wischseite)
+   - 1c. [T] Route als deutliche Linie auf der Karte (Karten- und Wischseite; Magenta mit weißem Rand unter den Beschriftungen, `OfflineMap.showRoute`)
 2. [ ] Position auf der Route bestimmen. Tests mit Schleifen und doppelt befahrenen Strecken
 3. [ ] Abweichungswarnung, Reststrecke, Höhenprofil
 
