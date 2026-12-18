@@ -21,6 +21,7 @@ import android.os.PowerManager
 import android.util.Log
 import io.github.ailnard.bikecomputer.MainActivity
 import io.github.ailnard.bikecomputer.R
+import io.github.ailnard.bikecomputer.core.NextTurn
 import io.github.ailnard.bikecomputer.core.BatteryReading
 import io.github.ailnard.bikecomputer.core.CyclingPowerMeasurement
 import io.github.ailnard.bikecomputer.core.FreshValue
@@ -46,6 +47,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -70,6 +72,8 @@ data class RecordingStatus(
     val route: RouteMatch? = null,
     /** Abweichung von der Route gemeldet und noch nicht zurück (KAR-4). */
     val offRoute: Boolean = false,
+    /** Nächster Abbiegehinweis (NAV-1), `null` ohne Hinweise, Position oder abseits der Route. */
+    val nextTurn: NextTurn? = null,
 )
 
 /**
@@ -268,7 +272,10 @@ class RecordingService : Service() {
         routeJob?.cancel()
         routeJob = scope.launch {
             withContext(Dispatchers.IO) { RouteStore.load(this@RecordingService) }
-            RouteStore.route.collect { routeGuide.setRoute(it) }
+            RouteStore.route.combine(RouteStore.turns) { r, t -> r to t }.collect { (r, t) ->
+                routeGuide.setRoute(r)
+                routeGuide.setTurns(t)
+            }
         }
     }
 
@@ -333,7 +340,7 @@ class RecordingService : Service() {
         log?.let { runCatching { it.finish(stop) } }
         log = null
         computer.onEvent(stop)
-        _status.value = _status.value.copy(running = false, stats = computer.stats(stop.timeMs), route = null, offRoute = false)
+        _status.value = _status.value.copy(running = false, stats = computer.stats(stop.timeMs), route = null, offRoute = false, nextTurn = null)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -343,7 +350,7 @@ class RecordingService : Service() {
         // Ohne Stop beendet (z. B. vom System): Protokoll bleibt zum Fortsetzen liegen.
         log?.close()
         log = null
-        _status.value = _status.value.copy(running = false, route = null, offRoute = false)
+        _status.value = _status.value.copy(running = false, route = null, offRoute = false, nextTurn = null)
         scope.cancel()
         signals.release()
         super.onDestroy()
@@ -397,7 +404,7 @@ class RecordingService : Service() {
         val s = _status.value
         _status.value = s.copy(
             sampleCount = s.sampleCount + 1, last = sample, stats = computer.stats(sample.timeMs),
-            route = match, offRoute = routeGuide.offRoute,
+            route = match, offRoute = routeGuide.offRoute, nextTurn = routeGuide.nextTurn,
         )
     }
 

@@ -10,7 +10,7 @@ import io.github.ailnard.bikecomputer.pages.ScreenWake
 
 /**
  * Ton, Vibration und helles Display für Hinweise während der Fahrt
- * (Routenabweichung KAR-4, Intervallwechsel TRN-4). Läuft im Aufzeichnungsdienst.
+ * (Routenabweichung KAR-4, Intervallwechsel TRN-4, Abbiegehinweise NAV-1). Läuft im Aufzeichnungsdienst.
  */
 class Signals(private val context: Context) {
     private var tone: ToneGenerator? = null
@@ -24,6 +24,10 @@ class Signals(private val context: Context) {
         PRE_CHANGE(longArrayOf(0, 120, 180, 120, 180, 120), ToneGenerator.TONE_PROP_BEEP2, 900),
         /** Neues Intervall beginnt: ein langer Ton. */
         STEP_STARTED(longArrayOf(0, 600), ToneGenerator.TONE_PROP_BEEP, 600),
+        /** Abbiegung voraus (etwa 200 m): zwei kurze Töne. */
+        TURN_PREPARE(longArrayOf(0, 150, 150, 150), ToneGenerator.TONE_PROP_BEEP2, 500),
+        /** Jetzt abbiegen (etwa 50 m): ein langer Ton. */
+        TURN_NOW(longArrayOf(0, 700), ToneGenerator.TONE_CDMA_ALERT_NETWORK_LITE, 700),
         /** Einheit beendet. */
         FINISHED(longArrayOf(0, 300, 150, 300, 150, 800), ToneGenerator.TONE_CDMA_CONFIRM, 1_200),
     }
