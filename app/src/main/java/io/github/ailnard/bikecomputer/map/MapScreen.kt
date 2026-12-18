@@ -19,6 +19,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +56,8 @@ fun MapScreen(onBack: () -> Unit) {
     var importing by remember { mutableStateOf(false) }
     var progress by remember { mutableStateOf<Float?>(null) }
     var reload by remember { mutableIntStateOf(0) }
+    // Ziel aus langem Tippen auf die Karte (NAV-4), wartet auf Bestätigung.
+    var target by remember { mutableStateOf<Pair<Double, Double>?>(null) }
 
     val route by RouteStore.route.collectAsState()
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { RouteStore.load(context) } }
@@ -90,7 +93,10 @@ fun MapScreen(onBack: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val current = map
         if (current != null && !importing) {
-            OfflineMap(current.second, current.first.header, position = null, northUp = true, gestures = true, Modifier.fillMaxSize(), route = route)
+            OfflineMap(
+                current.second, current.first.header, position = null, northUp = true, gestures = true, Modifier.fillMaxSize(),
+                route = route, onLongPress = { lat, lon -> target = lat to lon },
+            )
         }
         Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             if (importing) {
@@ -149,6 +155,7 @@ fun MapScreen(onBack: () -> Unit) {
                 }
             }
         }
+        target?.let { t -> TargetDialog(context, scope, t) { target = null } }
         // Hinweise unten, ebenfalls auf dem Balken und über der Navigationsleiste.
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(SCRIM).navigationBarsPadding().padding(8.dp)) {
             val info = Color(0xFFCCCCCC)
@@ -170,6 +177,19 @@ fun MapScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun TargetDialog(context: android.content.Context, scope: kotlinx.coroutines.CoroutineScope, target: Pair<Double, Double>, onDone: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDone,
+        title = { Text("Route hierher?") },
+        text = { Text("Ab der aktuellen Position mit dem Profil ${RoutingProfile.get(context).label}. Die aktive Route wird ersetzt.") },
+        confirmButton = {
+            TextButton(onClick = { RouteRecalc.toTarget(context, scope, target.first, target.second); onDone() }) { Text("Berechnen") }
+        },
+        dismissButton = { TextButton(onClick = onDone) { Text("Abbrechen") } },
+    )
 }
 
 /** Dunkler, halbdurchsichtiger Hintergrund für Bedienung und Hinweise über der Karte. */
