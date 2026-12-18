@@ -139,7 +139,7 @@ internal fun Divider(horizontal: Boolean) {
 }
 
 @Composable
-private fun StatusLine(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int, locked: Boolean, onLock: (Boolean) -> Unit) {
+internal fun StatusLine(snapshot: PageSnapshot, pageIndex: Int, pageCount: Int, locked: Boolean, onLock: (Boolean) -> Unit) {
     val colors = LocalPageColors.current
     val state = when (snapshot.stats?.state) {
         RideState.ACTIVE -> "Läuft"
@@ -204,7 +204,7 @@ private fun FieldCell(field: DataField, snapshot: PageSnapshot, modifier: Modifi
 
 /** Ziffern so groß, wie die Zelle es zulässt. Feste Ziffernbreite (tnum), damit nichts springt. */
 @Composable
-private fun FittedNumber(text: String, modifier: Modifier) {
+internal fun FittedNumber(text: String, modifier: Modifier, color: Color = LocalPageColors.current.value) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val base = remember { TextStyle(fontWeight = FontWeight.Bold, fontSize = 100.sp, lineHeight = 100.sp, fontFeatureSettings = "tnum") }
@@ -216,7 +216,7 @@ private fun FittedNumber(text: String, modifier: Modifier) {
             constraints.maxHeight.toFloat() / ref.size.height,
         )
         val size = with(density) { (100.sp.toPx() * scale).toSp() }
-        Text(text, style = base.copy(fontSize = size, lineHeight = size), color = LocalPageColors.current.value, maxLines = 1, softWrap = false)
+        Text(text, style = base.copy(fontSize = size, lineHeight = size), color = color, maxLines = 1, softWrap = false)
     }
 }
 

@@ -58,6 +58,8 @@ import io.github.ailnard.bikecomputer.rides.RideListScreen
 import io.github.ailnard.bikecomputer.map.MapPage
 import io.github.ailnard.bikecomputer.map.MapScreen
 import io.github.ailnard.bikecomputer.training.TrainingScreen
+import io.github.ailnard.bikecomputer.training.WorkoutSession
+import io.github.ailnard.bikecomputer.pages.TrainingPage
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -141,8 +143,12 @@ fun MainPager(menu: @Composable () -> Unit) {
     val settings = DisplaySettingsStore.settings.collectAsState().value
     val pages = settings.pages
     var locked by rememberSaveable { mutableStateOf(false) }
-    // Seite 0 = Sparansicht (AKK-2), dann die Datenseiten, die Karte (KAR-2), zuletzt das Menü.
-    val pageCount = pages.size + 3
+    // Seite 0 = Sparansicht (AKK-2), bei laufender Einheit die Trainingsseite (TRN-2), dann die
+    // Datenseiten, die Karte (KAR-2), zuletzt das Menü. Startet oder endet eine Einheit, ändert sich
+    // die Seitenzahl und der Pager beginnt neu, bei laufender Fahrt also auf der Trainingsseite.
+    val training = WorkoutSession.status.collectAsState().value != null
+    val first = if (training) 2 else 1 // erste Datenseite
+    val pageCount = pages.size + 3 + (if (training) 1 else 0)
     val mapPage = pageCount - 2
     // Im Kreis wischen: vom Menü nach links zur Sparansicht, von der Sparansicht nach rechts zum Menü.
     // Ändert sich die Seitenzahl (Einstellungen), beginnt der Pager neu.
@@ -167,8 +173,11 @@ fun MainPager(menu: @Composable () -> Unit) {
                 page == 0 -> CompositionLocalProvider(LocalPageColors provides PageColors.BLACK) {
                     DataPage(settings.saverFields, snapshot, 0, pageCount - 1, locked) { locked = it }
                 }
+                training && page == 1 -> CompositionLocalProvider(LocalPageColors provides pageColors) {
+                    TrainingPage(snapshot, page, pageCount - 1, locked) { locked = it }
+                }
                 page < mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
-                    DataPage(pages[page - 1], snapshot, page, pageCount - 1, locked) { locked = it }
+                    DataPage(pages[page - first], snapshot, page, pageCount - 1, locked) { locked = it }
                 }
                 page == mapPage -> CompositionLocalProvider(LocalPageColors provides pageColors) {
                     MapPage(light = settings.sunDesign, northUp = settings.mapNorthUp, fields = settings.mapFields, snapshot = snapshot)
