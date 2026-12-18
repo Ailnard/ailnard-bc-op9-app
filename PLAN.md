@@ -216,7 +216,7 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 3. [ ] GPX-Routen mit Hinweisen versehen (Simon hat am 2026-12-18 gewählt: BRouter entlang ausgedünnter GPX-Punkte, Hinweise auf die GPX-Linie übertragen; wo BRouter abweicht, Hinweise aus der Kurvenform), geteilt in:
    - 3a. [x] `core/GpxTurnPlanner`: Wegpunkte für BRouter alle 500 m entlang der GPX, höchstens 300 (längere Routen mit größerem Abstand) ([ANNAHME])
    - 3b. [x] `core/TurnTransfer`: BRouter-Ergebnis auf die GPX-Linie übertragen: BRouter-Punkte mit `RouteMatcher` abgleichen, Abschnitte innerhalb 25 m gelten als abgedeckt ([ANNAHME]); Hinweis nur, wenn Abbiegepunkt und der Punkt danach auf der GPX liegen (keine Umwege zu Wegpunkten); Rest als nicht abgedeckte Abschnitte
-   - 3c. [ ] `core/GeometricTurns`: in nicht abgedeckten Abschnitten Richtungswechsel ab 40° über je 25 m vor und nach dem Punkt ([ANNAHME]), nah beieinander liegende zusammengefasst; ohne BRouter für die ganze Route
+   - 3c. [x] `core/GeometricTurns`: in nicht abgedeckten Abschnitten Richtungswechsel ab 40° über je 25 m vor und nach dem Punkt ([ANNAHME]), nah beieinander liegende zusammengefasst; ohne BRouter für die ganze Route
    - 3d. [T] App: nach dem GPX-Import Hinweise im Hintergrund berechnen und speichern, Meldung mit Zahl der Hinweise (davon aus der Kurvenform)
 
 **Deckt ab:** NAV-2, Grundlage für NAV-1
