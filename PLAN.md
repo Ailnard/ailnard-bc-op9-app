@@ -7,7 +7,13 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
+- **Nächster Schritt:** AP09 ist gebaut (Test AP09 unten), auf `main` erst mit Simons Zustimmung. Danach Tests durch Simon, Meilensteine M1 und M2 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05; Sonnendesign, Sperre und Wischen im Kreis von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Akku-Dauerlauf (AP07; Rest von AP07 von Simon getestet), Export (AP06, siehe unten), Karte (AP08, siehe unten).
+- **Test AP09 für Simon** (Zweig `claude/happy-hypatia-un392c`, noch nicht auf `main`):
+  1. `docs/testroute-simulator.gpx` aufs Handy laden. In Dateimanager oder Drive „Teilen“ bzw. „Öffnen mit“ → Bikecomputer: Einblendung „Route geladen: Testroute Simulator · … km · … hm“. Alternativ Menü → „Karte“ → „Route importieren“. „Route löschen“ entfernt sie.
+  2. Mit eigener Karte (Raum München): Simulator-Fahrt starten, Kartenseite: Route als magentafarbene Linie mit weißem Rand, unten das Höhenprofil, der gefahrene Teil wird kräftig.
+  3. Nach etwa 10 min Simulatorfahrt verläuft die Route 2 min lang 120 m daneben: nach 5 s roter Balken „Route verlassen · … m“ über jeder Seite, Vibration, Ton, Display wird hell. Bei Rückkehr kurzes Vibrieren und der Balken verschwindet. Auch mit dunklem Display oder auf einer anderen Seite prüfen.
+  4. In „Datenseiten und Zonen“ die Felder „Reststrecke“ und „Rest-Höhenmeter“ auf eine Seite legen: zählen herunter, ohne Route „–“.
+  5. Echte Route, z. B. aus Komoot exportiert oder geteilt: Import klappt, Linie liegt auf den Straßen.
 - **Test AP08 für Simon:**
   1. Flugmodus an. Menü → „Karte“: Testkarte Florenz mit Straßen, Gebäuden, Wasser und deutschen Namen. Verschieben und Zoomen gehen.
   2. Regionsauszug nach `docs/karten.md` am PC erstellen, aufs Handy kopieren, „Karte importieren“. Danach zeigt die Karte die Region; Größe und Zoomstufen stehen unten links.
@@ -21,6 +27,11 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
   4. Dauerlauf: Simulator-Fahrt mit Display aus bzw. dunkel 3 h laufen lassen, Akkustand vorher notieren. Danach in „Fahrten“ den Wert „Akku %/h“ ablesen (Ziel Sparansicht ≤ 8 %/h, AKK-6).
 - **Offen für Simon:** Annahmen im Lastenheft prüfen (Kapitel 2, 4.4, 5). AP02 von Simon getestet: normale Aufzeichnung und „Beenden erzwingen“ mit Fortsetzen funktionieren (`v1.0.14`).
 - **Bekannte Fehler:** keine
+- **Merkposten Route (AP09):**
+  - Eine aktive Route in `files/routes/route.gpx` (`route/RouteStore`). GPX 1.0/1.1, Trackpunkte vor Routenpunkten, SAX ohne DTD/externe Entitäten, höchstens 50 MB.
+  - Anstieg mit 3 m Hysterese (`GpxRoute.CLIMB_THRESHOLD_M`, [ANNAHME], mit Komoot/Strava vergleichen). Entwarnung unter 30 m ([ANNAHME]).
+  - `RouteMatcher`: Fenster 50 m zurück und 600 m voraus um die letzte Position, bei Gleichstand Fortschritt nach vorn; erst ohne Treffer ganze Route. Neue Route oder Fortsetzen: Suche beginnt global.
+  - „Teilen“-Filter: gpx+xml, gpx, xml, octet-stream. Die App erscheint deshalb auch beim Teilen anderer Binärdateien; ein falscher Import meldet nur einen Fehler.
 - **Merkposten Karte (AP08):**
   - MapLibre 13.8.0 fest offline (`MapLibre.setConnected(false)`), Netzrechte aus dem Manifest entfernt, Play-Variante ohne INTERNET. Nur im Simulator nicht prüfbar (kein Emulator in der Cloud-Sitzung): Stil, Daten, Schriften und Symbole wurden mit MapLibre Native am PC gezeichnet und angesehen, nicht auf dem Handy.
   - Stil aus `@protomaps/basemaps` 5.7.2 (Kachelschema v4). Die Testkarte (Florenz, ursprünglich Schema v3) ist mit `tools/karte/testkarte_v4.mjs` auf v4 umgeschrieben. Schriften nur Zeichenbereiche 0–511 und 8192–8447; seltene Zeichen fehlen dann in Namen.
@@ -130,16 +141,16 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 4. [T] Kartenseite: oben 60 % Karte (später Navigation), unten 40 % mit sechs Feldern in 3 Zeilen × 2, Felder einstellbar (Wunsch Simon; `DisplaySettings.mapFields`, `pages/FieldRows`, Einstellung „Kartenseite: 6 Felder“)
 **Deckt ab:** KAR-1, KAR-2, AKK-4
 
-### [ ] AP09 GPX-Route (M)
+### [T] AP09 GPX-Route (M)
 1. [T] GPX lesen, auch über „Teilen“, geteilt in:
    - 1a. [x] `core`: GPX-Parser (Track- und Routenpunkte, Höhe optional), Streckenlänge und Höhenmeter je Punkt (`core/GpxRoute`)
    - 1b. [T] Import in der App: Knopf und „Teilen“/„Öffnen mit“ aus anderen Apps, Route in `files/routes/` gespeichert, Löschen (`route/RouteStore`, `route/RouteImport`, Knöpfe unter Menü → „Karte“)
    - 1c. [T] Route als deutliche Linie auf der Karte (Karten- und Wischseite; Magenta mit weißem Rand unter den Beschriftungen, `OfflineMap.showRoute`)
 2. [x] Position auf der Route bestimmen. Tests mit Schleifen und doppelt befahrenen Strecken (`core/RouteMatcher`: Suchfenster um die letzte Position, sonst ganze Route)
-3. [ ] Abweichungswarnung, Reststrecke, Höhenprofil, geteilt in:
+3. [T] Abweichungswarnung, Reststrecke, Höhenprofil, geteilt in:
    - 3a. [x] `core`: Warnung über 40 m ab 5 s, Entwarnung unter 30 m (`core/OffRouteMonitor`); Felder „Reststrecke“ und „Rest-Höhenmeter“ (`DisplayContext.route`)
    - 3b. [T] Abgleich im Aufzeichnungsdienst (1 Hz, auch bei dunklem Display), Warnung als Banner, Vibration und Ton, Felder wählbar (`recording/RouteGuide`, Banner in `MainPager`; Test mit `docs/testroute-simulator.gpx`, Umweg nach etwa 10 min Simulatorfahrt, Ende-zu-Ende-Test `core/SimulatorRouteTest`)
-   - 3c. [ ] Höhenprofil der Route mit aktueller Position auf der Kartenseite
+   - 3c. [T] Höhenprofil der Route mit aktueller Position auf der Kartenseite (`core/ElevationProfile`, `map/ElevationStrip`; Streifen unten über der Karte, nur bei Routen mit Höhen)
 
 **Deckt ab:** KAR-3 bis KAR-5 · **Danach Meilenstein M2.**
 
@@ -191,6 +202,7 @@ Nur sammeln, nicht bauen:
 - Nach einem Absturz startet die Aufzeichnung erst, wenn Simon die App öffnet (`START_NOT_STICKY`, weil Android 14+ Standortdienste nur aus der sichtbaren App erlaubt). Prüfen, ob ein automatischer Neustart ohne Bedienung möglich ist.
 - Handytemperatur mit dem Akkustand protokollieren (Risiko „Handy drosselt bei Hitze“, Kapitel 7). Steht im selben Android-Signal.
 - Android Lint meldet drei Fehler in älterem Code: `WrongConstant` in `SensorConnections.kt` (Rückgabe von `writeCharacteristic` mit falscher Konstante verglichen, Wert ist gleich) und `StateFlowValueCalledInComposition` in `MainActivity.kt`. Lint läuft bisher nicht im Build.
+- Menü → „Karte“: nach dem Routenimport die Karte auf die Route ausrichten (bisher frei verschieben).
 - Zoom auf der Kartenseite während der Fahrt (z. B. zwei große Knöpfe oder Doppeltippen), ohne das Wischen zu stören.
 - Hinweis „Keine Kartendaten an dieser Position“, wenn die Position außerhalb der geladenen Karte liegt (Grenzen stehen im PMTiles-Kopf). Bisher ist die Karte dann nur grau, z. B. mit der Testkarte Florenz in Bayern.
 - Schreiben und `fsync` laufen auf dem Hauptthread. Falls die Oberfläche ruckelt, auf einen eigenen Thread verlegen.

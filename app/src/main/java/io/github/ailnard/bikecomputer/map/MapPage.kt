@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +23,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.ailnard.bikecomputer.core.DataField
+import io.github.ailnard.bikecomputer.core.ElevationProfile
 import io.github.ailnard.bikecomputer.core.GpxRoute
 import io.github.ailnard.bikecomputer.core.HeadingTracker
 import io.github.ailnard.bikecomputer.route.RouteStore
@@ -47,6 +49,7 @@ fun MapPage(light: Boolean, northUp: Boolean, fields: List<DataField>, snapshot:
     var error by remember { mutableStateOf<String?>(null) }
 
     val route by RouteStore.route.collectAsState()
+    val profile = remember(route) { route?.let { ElevationProfile.of(it) } }
     LaunchedEffect(Unit) { withContext(Dispatchers.IO) { RouteStore.load(context) } }
     LaunchedEffect(Unit) {
         runCatching { withContext(Dispatchers.IO) { MapFiles.active(context) } }
@@ -73,7 +76,7 @@ fun MapPage(light: Boolean, northUp: Boolean, fields: List<DataField>, snapshot:
 
     val textColor = if (light) Color.DarkGray else Color.Gray
     Column(Modifier.fillMaxSize()) {
-        MapArea(active, style, error, position, route, status.running, northUp, light, textColor, Modifier.fillMaxWidth().weight(0.6f))
+        MapArea(active, style, error, position, route, profile, status.route?.alongM, status.running, northUp, light, textColor, Modifier.fillMaxWidth().weight(0.6f))
         Divider(horizontal = true)
         FieldRows(fields.chunked(2), snapshot, Modifier.fillMaxWidth().weight(0.4f))
     }
@@ -86,6 +89,8 @@ private fun MapArea(
     error: String?,
     position: MapPosition?,
     route: GpxRoute?,
+    profile: ElevationProfile?,
+    alongM: Double?,
     running: Boolean,
     northUp: Boolean,
     light: Boolean,
@@ -114,11 +119,18 @@ private fun MapArea(
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        // Höhenprofil unten über der Karte (KAR-5), der OSM-Hinweis steht dann darüber.
+        val strip = profile != null
+        if (profile != null) {
+            ElevationStrip(profile, alongM, light, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(PROFILE_HEIGHT))
+        }
         Text(
             "© OpenStreetMap-Mitwirkende",
-            Modifier.align(Alignment.BottomEnd).padding(8.dp),
+            Modifier.align(Alignment.BottomEnd).padding(end = 8.dp, bottom = if (strip) PROFILE_HEIGHT + 4.dp else 8.dp),
             color = textColor,
             style = MaterialTheme.typography.labelSmall,
         )
     }
 }
+
+private val PROFILE_HEIGHT = 56.dp
