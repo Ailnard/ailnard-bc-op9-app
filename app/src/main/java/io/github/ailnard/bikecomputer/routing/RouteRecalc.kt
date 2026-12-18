@@ -28,7 +28,7 @@ object RouteRecalc {
             val result = runCatching {
                 val r = BRouterClient.route(
                     app,
-                    BRouterRequest(listOf(start.lat to start.lon, end.lat to end.lon), maxRunningTimeS = MAX_RUNNING_TIME_S),
+                    BRouterRequest(listOf(start.lat to start.lon, end.lat to end.lon), RoutingProfile.get(app).brouter, MAX_RUNNING_TIME_S),
                 )
                 val named = r.route.copy(name = "BRouter: " + (route.name ?: "Route"))
                 val turns = TurnInstructions.fromBRouter(r.copy(route = named))

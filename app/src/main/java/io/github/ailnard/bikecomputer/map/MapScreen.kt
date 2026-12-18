@@ -25,6 +25,7 @@ import androidx.compose.runtime.collectAsState
 import io.github.ailnard.bikecomputer.route.RouteImport
 import io.github.ailnard.bikecomputer.route.RouteStore
 import io.github.ailnard.bikecomputer.routing.RouteRecalc
+import io.github.ailnard.bikecomputer.routing.RoutingProfile
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -126,14 +127,25 @@ fun MapScreen(onBack: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 // GPX hat oft keinen festen MIME-Typ, deshalb alle Dateien zeigen; der Import prüft den Inhalt.
                 TextButton(onClick = { routePicker.launch(arrayOf("*/*")) }, colors = buttons) { Text("Route importieren") }
-                val r = route
-                if (r != null) {
-                    // Test der BRouter-Anbindung (AP13.1): Start → Ziel der aktiven Route neu berechnen.
-                    // Wird in AP15 durch die Zielwahl auf der Karte ersetzt.
-                    TextButton(onClick = { RouteRecalc.startToEnd(context, scope, r) }, colors = buttons) { Text("Mit BRouter") }
+                if (route != null) {
                     TextButton(onClick = {
                         scope.launch { withContext(Dispatchers.IO) { RouteStore.remove(context) } }
                     }, colors = buttons) { Text("Route löschen") }
+                }
+            }
+            // Routing (NAV-4): Profil wählen, aktive Route mit BRouter neu berechnen. Ziel: lange auf die Karte tippen.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                // Profil für BRouter (NAV-4): Tippen wechselt zwischen Rennrad und Gravel.
+                val profile by RoutingProfile.kind.collectAsState()
+                LaunchedEffect(Unit) { RoutingProfile.get(context) }
+                profile?.let { p ->
+                    TextButton(onClick = {
+                        RoutingProfile.set(context, if (p == RoutingProfile.Kind.ROAD) RoutingProfile.Kind.GRAVEL else RoutingProfile.Kind.ROAD)
+                    }, colors = buttons) { Text(p.label) }
+                }
+                route?.let { r ->
+                    TextButton(onClick = { RouteRecalc.startToEnd(context, scope, r) }, colors = buttons) { Text("Mit BRouter") }
                 }
             }
         }

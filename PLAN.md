@@ -242,7 +242,7 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
    - 1a. [x] `core/Reroute`: Wartezeit zwischen Anfragen, Plan (Wiedereinstieg 300 m vor der letzten Position auf der Route; direkt zum Ziel, wenn die Luftlinie zum Ziel kürzer ist als die halbe Reststrecke ab Wiedereinstieg, [ANNAHME]), neue Route = BRouter-Stück + Rest der alten Route mit ihren Hinweisen
    - 1b. [T] Dienst: bei Abweichungswarnung BRouter fragen, neue Route als aktive Route speichern (die alte GPX wird dabei ersetzt)
 2. [ ] Ziel durch langes Tippen auf die Karte, Profile Rennrad (`fastbike`) und Gravel (`gravel`), Wahl merken, geteilt in:
-   - 2a. [T] Profil Rennrad/Gravel im Menü „Karte“ wählen und merken (`routing/RoutingProfile`), gilt für alle BRouter-Anfragen
+   - 2a. [T] Profil Rennrad/Gravel im Menü „Karte“ wählen (Knopf wechselt) und merken (`routing/RoutingProfile`), gilt für alle BRouter-Anfragen
    - 2b. [T] Menü „Karte“: langes Tippen → „Route hierher“ ab der aktuellen Position (laufende Fahrt oder letzte bekannte GPS-Position)
 
 **Deckt ab:** NAV-3, NAV-4 · **Danach Meilenstein M4.**
