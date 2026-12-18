@@ -5,6 +5,9 @@ import android.net.Uri
 import io.github.ailnard.bikecomputer.core.GpxException
 import io.github.ailnard.bikecomputer.core.GpxParser
 import io.github.ailnard.bikecomputer.core.GpxRoute
+import io.github.ailnard.bikecomputer.core.GpxWriter
+import io.github.ailnard.bikecomputer.core.TurnInstruction
+import io.github.ailnard.bikecomputer.core.TurnInstructions
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -18,11 +21,18 @@ import java.io.IOException
 object RouteStore {
     private const val FILE = "route.gpx"
 
+    /** Abbiegehinweise zur Route (AP13.2), `core/TurnInstructions.write`. */
+    private const val TURNS_FILE = "route.turns"
+
     /** Größer ist kein Radtrack mehr, sondern ein Versehen (z. B. eine Kartendatei). */
     private const val MAX_BYTES = 50L * 1024 * 1024
 
     private val _route = MutableStateFlow<GpxRoute?>(null)
     val route: StateFlow<GpxRoute?> = _route
+
+    /** Hinweise zur aktiven Route; leer, solange die Route keine hat (z. B. GPX vor AP13.3). */
+    private val _turns = MutableStateFlow<List<TurnInstruction>>(emptyList())
+    val turns: StateFlow<List<TurnInstruction>> = _turns
 
     @Volatile private var loaded = false
 
@@ -35,9 +45,14 @@ object RouteStore {
             if (loaded) return
             val file = File(dir(context), FILE)
             if (file.exists()) {
-                _route.value = runCatching { file.inputStream().use { GpxParser.parse(it) } }
+                val route = runCatching { file.inputStream().use { GpxParser.parse(it) } }
                     .onFailure { file.delete() }
                     .getOrNull()
+                val turnsFile = File(dir(context), TURNS_FILE)
+                _turns.value = route?.let { r ->
+                    runCatching { TurnInstructions.read(r, turnsFile.readText()) }.getOrNull()
+                }.orEmpty()
+                _route.value = route
             }
             loaded = true
         }
@@ -66,8 +81,10 @@ object RouteStore {
                 }
             }
             val route = temp.inputStream().use { GpxParser.parse(it) }
+            File(dir, TURNS_FILE).delete()
             if (!temp.renameTo(File(dir, FILE))) throw IOException("Route konnte nicht gespeichert werden")
             loaded = true
+            _turns.value = emptyList()
             _route.value = route
             return route
         } finally {
@@ -75,9 +92,39 @@ object RouteStore {
         }
     }
 
+    /** Macht eine berechnete Route (z. B. von BRouter) mit ihren Hinweisen zur aktiven Route. Wirft [IOException]. */
+    fun replace(context: Context, route: GpxRoute, turns: List<TurnInstruction>) {
+        val dir = dir(context)
+        val temp = File(dir, "import.tmp")
+        try {
+            temp.writeText(GpxWriter.write(route))
+            File(dir, TURNS_FILE).delete()
+            if (!temp.renameTo(File(dir, FILE))) throw IOException("Route konnte nicht gespeichert werden")
+            File(dir, TURNS_FILE).writeText(TurnInstructions.write(route, turns))
+            loaded = true
+            _turns.value = turns
+            _route.value = route
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /**
+     * Speichert die Hinweise zur Route, wenn [route] noch die aktive ist (die Berechnung dauert).
+     * Gibt `false` zurück, wenn inzwischen eine andere Route aktiv ist. Wirft [IOException].
+     */
+    fun setTurns(context: Context, route: GpxRoute, turns: List<TurnInstruction>): Boolean = synchronized(this) {
+        if (_route.value !== route) return false
+        File(dir(context), TURNS_FILE).writeText(TurnInstructions.write(route, turns))
+        _turns.value = turns
+        true
+    }
+
     fun remove(context: Context) {
         File(dir(context), FILE).delete()
+        File(dir(context), TURNS_FILE).delete()
         loaded = true
+        _turns.value = emptyList()
         _route.value = null
     }
 }

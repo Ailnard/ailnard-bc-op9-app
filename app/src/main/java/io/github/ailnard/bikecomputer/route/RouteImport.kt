@@ -6,6 +6,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.core.content.IntentCompat
 import io.github.ailnard.bikecomputer.core.GpxRoute
+import io.github.ailnard.bikecomputer.routing.RouteHints
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +33,7 @@ object RouteImport {
                 onFailure = { "Route nicht geladen: ${it.message ?: it}" },
             )
             Toast.makeText(app, text, Toast.LENGTH_LONG).show()
+            result.getOrNull()?.let { RouteHints.computeWithToast(app, it) }
         }
     }
 

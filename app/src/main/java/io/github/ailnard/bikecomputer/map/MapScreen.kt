@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import io.github.ailnard.bikecomputer.route.RouteImport
 import io.github.ailnard.bikecomputer.route.RouteStore
+import io.github.ailnard.bikecomputer.routing.RouteRecalc
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -125,7 +126,11 @@ fun MapScreen(onBack: () -> Unit) {
                 Spacer(Modifier.weight(1f))
                 // GPX hat oft keinen festen MIME-Typ, deshalb alle Dateien zeigen; der Import prüft den Inhalt.
                 TextButton(onClick = { routePicker.launch(arrayOf("*/*")) }, colors = buttons) { Text("Route importieren") }
-                if (route != null) {
+                val r = route
+                if (r != null) {
+                    // Test der BRouter-Anbindung (AP13.1): Start → Ziel der aktiven Route neu berechnen.
+                    // Wird in AP15 durch die Zielwahl auf der Karte ersetzt.
+                    TextButton(onClick = { RouteRecalc.startToEnd(context, scope, r) }, colors = buttons) { Text("Mit BRouter") }
                     TextButton(onClick = {
                         scope.launch { withContext(Dispatchers.IO) { RouteStore.remove(context) } }
                     }, colors = buttons) { Text("Route löschen") }

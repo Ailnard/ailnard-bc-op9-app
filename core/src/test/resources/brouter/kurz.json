@@ -1,0 +1,32 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "creator": "BRouter-1.7.8-11042",
+        "name": "brouter_fastbike_0",
+        "track-length": "412",
+        "filtered ascend": "3",
+        "plain-ascend": "2",
+        "total-time": "75",
+        "total-energy": "5200",
+        "cost": "520",
+        "voicehints": [
+          [1,5,0,180.0,88],
+          [2,13,2,120.0,-15]
+        ],
+        "times": [0,20.5,45,75]
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [11.575000, 48.137000, 519.5],
+          [11.577000, 48.137000, 520.0],
+          [11.577000, 48.138500, 522.75],
+          [11.578000, 48.139000, 521.0]
+        ]
+      }
+    }
+  ]
+}

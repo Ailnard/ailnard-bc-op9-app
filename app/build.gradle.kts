@@ -64,6 +64,8 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        // Dienst-Schnittstelle der BRouter-App (AP13).
+        aidl = true
     }
 }
 
