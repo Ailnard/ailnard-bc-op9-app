@@ -5,6 +5,7 @@ import android.net.Uri
 import io.github.ailnard.bikecomputer.core.GpxException
 import io.github.ailnard.bikecomputer.core.GpxParser
 import io.github.ailnard.bikecomputer.core.GpxRoute
+import io.github.ailnard.bikecomputer.core.GpxWriter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -70,6 +71,20 @@ object RouteStore {
             loaded = true
             _route.value = route
             return route
+        } finally {
+            temp.delete()
+        }
+    }
+
+    /** Macht eine berechnete Route (z. B. von BRouter) zur aktiven Route. Wirft [IOException]. */
+    fun replace(context: Context, route: GpxRoute) {
+        val dir = dir(context)
+        val temp = File(dir, "import.tmp")
+        try {
+            temp.writeText(GpxWriter.write(route))
+            if (!temp.renameTo(File(dir, FILE))) throw IOException("Route konnte nicht gespeichert werden")
+            loaded = true
+            _route.value = route
         } finally {
             temp.delete()
         }

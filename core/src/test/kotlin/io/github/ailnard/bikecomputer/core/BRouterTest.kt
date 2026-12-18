@@ -51,7 +51,13 @@ class BRouterTest {
         val e = assertThrows(BRouterException::class.java) {
             BRouterResponse.parse("datafile E10_N45.rd5 not found")
         }
-        assertEquals("datafile E10_N45.rd5 not found", e.message)
+        assertEquals("Kachel E10_N45.rd5 fehlt, in der BRouter-App laden", e.message)
+        assertEquals("Profil gravel fehlt in BRouter", BRouterResponse.germanError("Profile gravel does not exists"))
+        assertEquals(
+            "Start, Ziel oder Wegpunkt liegt nicht an einem Weg in den geladenen Kacheln",
+            BRouterResponse.germanError("from-position not mapped in existing datafile"),
+        )
+        assertEquals("unbekannt", BRouterResponse.germanError("unbekannt"))
         assertThrows(BRouterException::class.java) { BRouterResponse.parse(null) }
         assertThrows(BRouterException::class.java) { BRouterResponse.parse("  ") }
     }

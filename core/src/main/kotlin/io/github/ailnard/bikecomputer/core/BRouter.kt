@@ -61,6 +61,20 @@ data class BRouterResult(val route: GpxRoute, val hints: List<BRouterHint>)
 class BRouterException(message: String) : Exception(message)
 
 object BRouterResponse {
+    private val MISSING_TILE = Regex("""([EW]\d+_[NS]\d+\.rd5)""")
+    private val MISSING_PROFILE = Regex("""Profile (\S+) does not exists?""")
+
+    /** Übersetzt die häufigen Meldungen von BRouter; unbekannte bleiben englisch. */
+    fun germanError(text: String): String {
+        MISSING_PROFILE.find(text)?.let { return "Profil ${it.groupValues[1]} fehlt in BRouter" }
+        if (text.contains("not found")) {
+            MISSING_TILE.find(text)?.let { return "Kachel ${it.groupValues[1]} fehlt, in der BRouter-App laden" }
+        }
+        if (text.contains("position not mapped")) return "Start, Ziel oder Wegpunkt liegt nicht an einem Weg in den geladenen Kacheln"
+        if (text.contains("timeout", ignoreCase = true)) return "BRouter hat zu lange gerechnet ($text)"
+        return text
+    }
+
     /**
      * Liest die Rückgabe von `getTrackFromParams`. BRouter gibt bei Fehlern statt GeoJSON einen Text zurück;
      * der wird als [BRouterException] weitergereicht.
@@ -68,7 +82,7 @@ object BRouterResponse {
     fun parse(text: String?): BRouterResult {
         val t = text?.trim()
         if (t.isNullOrEmpty()) throw BRouterException("BRouter hat keine Route geliefert")
-        if (!t.startsWith("{")) throw BRouterException(t)
+        if (!t.startsWith("{")) throw BRouterException(germanError(t))
         val root = try {
             Json.parse(t)
         } catch (e: JsonException) {
