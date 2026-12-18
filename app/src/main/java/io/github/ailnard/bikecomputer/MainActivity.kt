@@ -32,6 +32,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.runtime.key
+import io.github.ailnard.bikecomputer.core.PageLoop
 import io.github.ailnard.bikecomputer.pages.DisplaySettingsStore
 import io.github.ailnard.bikecomputer.pages.SettingsScreen
 import androidx.compose.runtime.collectAsState
@@ -121,16 +123,22 @@ fun MainPager(menu: @Composable () -> Unit) {
     // Seite 0 = Sparansicht (AKK-2), dann die Datenseiten, die Karte (KAR-2), zuletzt das Menü.
     val pageCount = pages.size + 3
     val mapPage = pageCount - 2
-    val pagerState = rememberPagerState(
-        initialPage = if (RecordingService.status.value.running) 1 else pageCount - 1,
-        pageCount = { pageCount },
-    )
+    // Im Kreis wischen: vom Menü nach links zur Sparansicht, von der Sparansicht nach rechts zum Menü.
+    // Ändert sich die Seitenzahl (Einstellungen), beginnt der Pager neu.
+    val loop = remember(pageCount) { PageLoop(pageCount) }
+    val pagerState = key(pageCount) {
+        rememberPagerState(
+            initialPage = loop.start(if (RecordingService.status.value.running) 1 else pageCount - 1),
+            pageCount = { loop.virtualCount },
+        )
+    }
     val snapshot = rememberPageSnapshot()
     val running = RecordingService.status.collectAsState().value.running
-    ScreenDimmer(active = running && pagerState.currentPage < pageCount - 1, dimAfterS = settings.dimAfterS)
+    ScreenDimmer(active = running && loop.page(pagerState.currentPage) < pageCount - 1, dimAfterS = settings.dimAfterS)
     val pageColors = if (settings.sunDesign) PageColors.SUN else PageColors.BLACK
     // Gesperrt: kein Wischen, die Seite bleibt stehen (ANZ-5).
-    HorizontalPager(pagerState, Modifier.fillMaxSize().safeDrawingPadding(), userScrollEnabled = !locked) { page ->
+    HorizontalPager(pagerState, Modifier.fillMaxSize().safeDrawingPadding(), userScrollEnabled = !locked) { virtual ->
+        val page = loop.page(virtual)
         when {
             // Sparansicht immer schwarz, auch im Sonnendesign.
             page == 0 -> CompositionLocalProvider(LocalPageColors provides PageColors.BLACK) {

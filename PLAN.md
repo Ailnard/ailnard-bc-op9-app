@@ -7,7 +7,7 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 
 ## Stand
 
-- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker (AP05), Export und Akku (AP06/AP07, siehe unten), Karte (AP08, siehe unten).
+- **Nächster Schritt:** Tests durch Simon, danach Meilenstein M1 (nur Simon gibt frei). AP03 bis AP08 (einschließlich AP08.4 Kartenseite mit Feldern) sind auf `main` (AP08 mit Simons Zustimmung vor M1). Offene Tests: Wiederverbindung (AP03), Leistung, Trittfrequenz, Nullpunktabgleich, Batteriestand (AP04), Ablesbarkeit am Lenker und Wischen im Kreis (AP05; Sonnendesign und Sperre von Simon getestet, Sparansicht bleibt absichtlich schwarz, AKK-2), Export und Akku (AP06/AP07, siehe unten), Karte (AP08, siehe unten).
 - **Test AP08 für Simon:**
   1. Flugmodus an. Menü → „Karte“: Testkarte Florenz mit Straßen, Gebäuden, Wasser und deutschen Namen. Verschieben und Zoomen gehen.
   2. Regionsauszug nach `docs/karten.md` am PC erstellen, aufs Handy kopieren, „Karte importieren“. Danach zeigt die Karte die Region; Größe und Zoomstufen stehen unten links.
@@ -98,7 +98,8 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
 2. [T] Seiten belegen, FTP, Maximalpuls und Zonen einstellen, geteilt in:
    - 2a. [x] `core`: Anzeige-Einstellungen (Seiten, FTP, Maximalpuls, Zonengrenzen) mit Prüfung und Speicherformat (`core/DisplaySettings`)
    - 2b. [T] Einstellungsseite in der App, gespeichert in SharedPreferences, Datenseiten nutzen sie (`pages/SettingsScreen.kt`, Menü „Datenseiten und Zonen“)
-3. [T] Sonnendesign (Schalter in „Datenseiten und Zonen“), Sperre (Feld oben rechts: Tippen sperrt, lang drücken entsperrt; gesperrt kein Wischen)
+3. [x] Sonnendesign (Schalter in „Datenseiten und Zonen“), Sperre (Feld oben rechts: Tippen sperrt, lang drücken entsperrt; gesperrt kein Wischen)
+4. [T] Seiten im Kreis wischen (Wunsch Simon): vom Menü nach links zur Sparansicht, von der Sparansicht nach rechts zum Menü (`core/PageLoop`, viele virtuelle Seiten im Pager)
 
 **Deckt ab:** ANZ-1 bis ANZ-6, AKK-1 · **Test Simon:** Ablesbarkeit draußen am Lenker.
 
