@@ -28,6 +28,8 @@ enum class DataField(val label: String, val unit: String) {
     ASCENT("Höhenmeter", "m"),
     GRADE("Steigung", "%"),
     PHONE_BATTERY("Handyakku", "%"),
+    ROUTE_REMAINING("Reststrecke", "km"),
+    ROUTE_REMAINING_CLIMB("Rest-Höhenmeter", "m"),
 }
 
 /** Was außer den Fahrtwerten in die Anzeige eingeht. */
@@ -37,6 +39,8 @@ data class DisplayContext(
     val phoneBatteryPercent: Int? = null,
     val powerZones: ZoneModel? = null,
     val heartRateZones: ZoneModel? = null,
+    /** Position auf der importierten Route (KAR-3), `null` ohne Route oder Position. */
+    val route: RouteMatch? = null,
 )
 
 /** Fertig formatierter Feldinhalt. [zone] ist gesetzt, wenn das Feld eine Zonenfarbe bekommt (ANZ-4). */
@@ -76,6 +80,8 @@ object DataFields {
             DataField.ALTITUDE -> v(stats?.altitudeM?.roundToInt()?.toString())
             DataField.ASCENT -> v(stats?.ascentM?.roundToInt()?.toString())
             DataField.GRADE -> v(stats?.gradePercent?.roundToInt()?.toString())
+            DataField.ROUTE_REMAINING -> v(ctx.route?.remainingM?.let { distanceKm(it) })
+            DataField.ROUTE_REMAINING_CLIMB -> v(ctx.route?.remainingClimbM?.roundToInt()?.toString())
         }
     }
 

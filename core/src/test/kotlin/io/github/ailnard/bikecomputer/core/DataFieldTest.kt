@@ -85,4 +85,14 @@ class DataFieldTest {
         assertEquals("123,5", DataFields.distanceKm(123_456.0))
         assertEquals("0,00", DataFields.distanceKm(0.0))
     }
+
+    @Test
+    fun routeFieldsUseRouteMatchAndShowDashWithout() {
+        val withRoute = ctx.copy(route = RouteMatch(alongM = 1000.0, offRouteM = 3.0, remainingM = 42_345.0, remainingClimbM = 612.4))
+        assertEquals("42,35", DataFields.format(DataField.ROUTE_REMAINING, stats(), withRoute).text)
+        assertEquals("612", DataFields.format(DataField.ROUTE_REMAINING_CLIMB, stats(), withRoute).text)
+        assertEquals("–", DataFields.format(DataField.ROUTE_REMAINING, stats(), ctx).text)
+        val noEle = withRoute.copy(route = withRoute.route!!.copy(remainingClimbM = null))
+        assertEquals("–", DataFields.format(DataField.ROUTE_REMAINING_CLIMB, stats(), noEle).text)
+    }
 }

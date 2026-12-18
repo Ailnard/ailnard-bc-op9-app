@@ -136,7 +136,10 @@ Jedes Paket endet mit einer App, die baut und startet. Jeder Schritt darin ist e
    - 1b. [T] Import in der App: Knopf und „Teilen“/„Öffnen mit“ aus anderen Apps, Route in `files/routes/` gespeichert, Löschen (`route/RouteStore`, `route/RouteImport`, Knöpfe unter Menü → „Karte“)
    - 1c. [T] Route als deutliche Linie auf der Karte (Karten- und Wischseite; Magenta mit weißem Rand unter den Beschriftungen, `OfflineMap.showRoute`)
 2. [x] Position auf der Route bestimmen. Tests mit Schleifen und doppelt befahrenen Strecken (`core/RouteMatcher`: Suchfenster um die letzte Position, sonst ganze Route)
-3. [ ] Abweichungswarnung, Reststrecke, Höhenprofil
+3. [ ] Abweichungswarnung, Reststrecke, Höhenprofil, geteilt in:
+   - 3a. [x] `core`: Warnung über 40 m ab 5 s, Entwarnung unter 30 m (`core/OffRouteMonitor`); Felder „Reststrecke“ und „Rest-Höhenmeter“ (`DisplayContext.route`)
+   - 3b. [ ] Abgleich im Aufzeichnungsdienst (1 Hz, auch bei dunklem Display), Warnung als Banner, Vibration und Ton, Felder wählbar
+   - 3c. [ ] Höhenprofil der Route mit aktueller Position auf der Kartenseite
 
 **Deckt ab:** KAR-3 bis KAR-5 · **Danach Meilenstein M2.**
 
