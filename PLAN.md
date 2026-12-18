@@ -225,7 +225,9 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 
 ### [ ] AP14 Abbiegehinweise (M)
 1. [ ] `core/TurnAnnouncer`: nächster Hinweis aus `RouteMatcher`-Fortschritt, Vorankündigung und Ansage nach Zeit bis zur Abbiegung (etwa 200 m und 50 m bei 25 km/h, [ANNAHME]: 30 s und 8 s, mindestens 50 m bzw. 20 m), jede Stufe nur einmal; Tests mit dem Simulator
-2. [ ] Anzeige mit Pfeil, Entfernung und ggf. Straßenname, Ton, Display aufhellen (wie Sperre/Sparansicht, `core/Brightness`); Hinweisleiste auf Kartenseite und Trainingsseite (NAV-5)
+2. [ ] Anzeige mit Pfeil, Entfernung und ggf. Straßenname, Ton, Display aufhellen (wie Sperre/Sparansicht, `core/Brightness`); Hinweisleiste auf Kartenseite und Trainingsseite (NAV-5), geteilt in:
+   - 2a. [ ] Dienst: `RouteGuide` mit `TurnAnnouncer` und `RouteStore.turns`, nächster Hinweis im `RecordingStatus`; Signale „Abbiegung voraus“ (zwei kurze Töne) und „Jetzt abbiegen“ (ein langer Ton), Display wird hell
+   - 2b. [ ] Oberfläche: Hinweisleiste mit Pfeil (eigene Vektorpfeile je `TurnType`, Kreisverkehr mit Ausfahrt), Entfernung und Straße; oben auf Karten- und Trainingsseite, nur mit Route und auf der Route
 
 **Deckt ab:** NAV-1, NAV-5
 
