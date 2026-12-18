@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -96,57 +99,61 @@ fun MapScreen(onBack: () -> Unit) {
             }
             error?.let { Text(it, color = Color(0xFFFF8080)) }
         }
-        Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(8.dp)) {
-            TextButton(onClick = onBack) { Text("Zurück") }
-            Spacer(Modifier.weight(1f))
-            if (!importing) {
-                // MIME-Typen sind für .pmtiles nicht festgelegt, deshalb alle Dateien zeigen.
-                TextButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Karte importieren") }
-                if (current?.first?.imported == true) {
+        // Bedienung oben auf dunklem, halbdurchsichtigem Balken: unter der Statusleiste und auf
+        // jeder Karte lesbar. Der Balken reicht hinter die Statusleiste, damit deren Symbole lesbar bleiben.
+        val buttons = ButtonDefaults.textButtonColors(contentColor = Color.White)
+        Column(Modifier.align(Alignment.TopStart).fillMaxWidth().background(SCRIM).statusBarsPadding().padding(horizontal = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onBack, colors = buttons) { Text("Zurück") }
+                Spacer(Modifier.weight(1f))
+                if (!importing) {
+                    // MIME-Typen sind für .pmtiles nicht festgelegt, deshalb alle Dateien zeigen.
+                    TextButton(onClick = { picker.launch(arrayOf("*/*")) }, colors = buttons) { Text("Karte importieren") }
+                    if (current?.first?.imported == true) {
+                        TextButton(onClick = {
+                            map = null
+                            scope.launch {
+                                withContext(Dispatchers.IO) { MapFiles.removeImported(context) }
+                                reload++
+                            }
+                        }, colors = buttons) { Text("Karte löschen") }
+                    }
+                }
+            }
+            // Route (KAR-3): GPX importieren oder löschen, auch über „Teilen“ aus anderen Apps.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                // GPX hat oft keinen festen MIME-Typ, deshalb alle Dateien zeigen; der Import prüft den Inhalt.
+                TextButton(onClick = { routePicker.launch(arrayOf("*/*")) }, colors = buttons) { Text("Route importieren") }
+                if (route != null) {
                     TextButton(onClick = {
-                        map = null
-                        scope.launch {
-                            withContext(Dispatchers.IO) { MapFiles.removeImported(context) }
-                            reload++
-                        }
-                    }) { Text("Löschen") }
+                        scope.launch { withContext(Dispatchers.IO) { RouteStore.remove(context) } }
+                    }, colors = buttons) { Text("Route löschen") }
                 }
             }
         }
-        // Route (KAR-3): GPX importieren oder löschen, auch über „Teilen“ aus anderen Apps.
-        Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(top = 48.dp, start = 8.dp, end = 8.dp)) {
-            Spacer(Modifier.weight(1f))
-            // GPX hat oft keinen festen MIME-Typ, deshalb alle Dateien zeigen; der Import prüft den Inhalt.
-            TextButton(onClick = { routePicker.launch(arrayOf("*/*")) }) { Text("Route importieren") }
-            if (route != null) {
-                TextButton(onClick = {
-                    scope.launch { withContext(Dispatchers.IO) { RouteStore.remove(context) } }
-                }) { Text("Route löschen") }
+        // Hinweise unten, ebenfalls auf dem Balken und über der Navigationsleiste.
+        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(SCRIM).navigationBarsPadding().padding(8.dp)) {
+            val info = Color(0xFFCCCCCC)
+            route?.let {
+                Text("Route: " + RouteImport.summary(it), color = info, style = MaterialTheme.typography.labelSmall)
+            }
+            Row {
+                current?.first?.let { m ->
+                    Text(
+                        if (m.imported) "Eigene Karte · ${m.file.length() / 1_000_000} MB · Zoom ${m.header.minZoom}–${m.header.maxZoom}"
+                        else "Testkarte Florenz · eigene Karte siehe docs/karten.md",
+                        Modifier.weight(1f),
+                        color = info,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                } ?: Spacer(Modifier.weight(1f))
+                // Hinweis nach ODbL, solange MapLibres eigener Hinweis aus ist.
+                Text("© OpenStreetMap-Mitwirkende", color = info, style = MaterialTheme.typography.labelSmall)
             }
         }
-        route?.let {
-            Text(
-                "Route: " + RouteImport.summary(it),
-                Modifier.align(Alignment.BottomStart).padding(start = 8.dp, bottom = 28.dp),
-                color = Color.Gray,
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-        current?.first?.let { m ->
-            Text(
-                if (m.imported) "Eigene Karte · ${m.file.length() / 1_000_000} MB · Zoom ${m.header.minZoom}–${m.header.maxZoom}"
-                else "Testkarte Florenz · eigene Karte siehe docs/karten.md",
-                Modifier.align(Alignment.BottomStart).padding(8.dp),
-                color = Color.Gray,
-                style = MaterialTheme.typography.labelSmall,
-            )
-        }
-        // Hinweis nach ODbL, solange MapLibres eigener Hinweis aus ist (AP08.3 ordnet die Seite neu).
-        Text(
-            "© OpenStreetMap-Mitwirkende",
-            Modifier.align(Alignment.BottomEnd).padding(8.dp),
-            color = Color.Gray,
-            style = MaterialTheme.typography.labelSmall,
-        )
     }
 }
+
+/** Dunkler, halbdurchsichtiger Hintergrund für Bedienung und Hinweise über der Karte. */
+private val SCRIM = Color(0xB3000000)
