@@ -284,7 +284,7 @@ Aufgenommen am 2026-12-19 (Abgleich mit Garmin Edge 1060). Reihenfolge und Schri
 **Deckt ab:** KAR-6, NAV-6, ALM-3
 
 ### [ ] AP20 Akkustand SRAM AXS (S)
-1. [ ] `core`: Leser für die Herstellerdaten der AXS-Werbepakete (Bauteiltyp, Prozent, Spannung, Warnstufe), Tests mit aufgezeichneten Paketen von Simons Rad. Protokoll aus Vorarbeiten (z. B. `r0adkll/cassette`, `docs/protocol.md`), vor Baubeginn prüfen.
+1. [x] `core`: Leser für die Herstellerdaten der AXS-Werbepakete (Bauteiltyp, Prozent, Spannung, Warnstufe), Tests mit aufgezeichneten Paketen von Simons Rad. Protokoll aus Vorarbeiten (z. B. `r0adkll/cassette`, `docs/protocol.md`), vor Baubeginn prüfen. (`core/AxsAdvert.kt`; Tests vorerst mit den Beispielpaketen aus `cassette` (Red AXS), Aufzeichnungen von Simons Rad fehlen noch)
 2. [ ] App: gefilterter BLE-Scan mit geringem Stromverbrauch während der Fahrt, Feld „AXS-Akku“, Eintrag in der Sensorliste, Warnung bei niedrigem Stand
 
 **Deckt ab:** SEN-7 · **[T]**: braucht Aufzeichnungen und Test an Simons Cube (Rival AXS 1x13)
