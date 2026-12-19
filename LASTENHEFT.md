@@ -59,6 +59,7 @@ ANT+, iOS, Play-Store-Veröffentlichung, automatischer Strava-Upload, Live-Segme
 - **SEN-4** Trittfrequenz aus den Kurbeldaten des Leistungsmessers, wenn kein eigener Sensor vorhanden ist. Zählerüberläufe (16 Bit) und Stillstand werden richtig behandelt.
 - **SEN-5** Nullpunktabgleich des Leistungsmessers (Control Point 0x2A66), wenn der Sensor ihn unterstützt.
 - **SEN-6** Einseitige und beidseitige Leistungsmesser funktionieren. Links/rechts wird angezeigt, wenn vorhanden.
+- **SEN-7** Akkustand der SRAM-AXS-Teile (Schaltwerk, Schalthebel) aus ihren BLE-Werbepaketen, ohne Kopplung und ohne Verbindung. Schaltwerk in Prozent, Schalthebel (Knopfzelle) als Spannung mit Warnstufe. Anzeige als Feld und in der Sensorliste, Warnung bei niedrigem Stand. Das Protokoll ist nicht offiziell, sondern nachgebaut **[ANNAHME]**: Werte gelten nur, solange SRAM es nicht ändert. Die Teile senden nur kurz nach Bewegung oder Tastendruck, deshalb wird der letzte Wert mit Uhrzeit gezeigt.
 
 ### 4.3 Anzeige (ANZ)
 

@@ -283,6 +283,12 @@ Aufgenommen am 2026-12-19 (Abgleich mit Garmin Edge 1060). Reihenfolge und Schri
 
 **Deckt ab:** KAR-6, NAV-6, ALM-3
 
+### [ ] AP20 Akkustand SRAM AXS (S)
+1. [ ] `core`: Leser für die Herstellerdaten der AXS-Werbepakete (Bauteiltyp, Prozent, Spannung, Warnstufe), Tests mit aufgezeichneten Paketen von Simons Rad. Protokoll aus Vorarbeiten (z. B. `r0adkll/cassette`, `docs/protocol.md`), vor Baubeginn prüfen.
+2. [ ] App: gefilterter BLE-Scan mit geringem Stromverbrauch während der Fahrt, Feld „AXS-Akku“, Eintrag in der Sensorliste, Warnung bei niedrigem Stand
+
+**Deckt ab:** SEN-7 · **[T]**: braucht Aufzeichnungen und Test an Simons Cube (Rival AXS 1x13)
+
 ## Ideen für später
 
 Nur sammeln, nicht bauen:
@@ -300,4 +306,4 @@ Nur sammeln, nicht bauen:
 - Sturzerkennung mit SMS-Alarm (Simon, 2026-12-19): Beschleunigungssensor und Gyroskop über `SensorManager` (keine Berechtigung nötig, ca. 50 Hz). Erkennung: harter Stoß, danach Liegen und Stillstand, dann Countdown mit lautem Ton zum Abbrechen, dann SMS mit Position an hinterlegte Kontakte. Braucht Online-Modus (kein SMS im Flugmodus) und die Berechtigung `SEND_SMS`, die Google Play nur in Ausnahmen erlaubt (eventuell nur im `github`-Flavor oder per SMS-App-Intent mit einem Tippen). Fehlalarme durch Stöße am Lenker, gerade auf Gravel.
 - POIs offline (Simon, 2026-12-19): Wasser, Café, Tankstelle, Werkstatt aus OpenStreetMap vor der Fahrt mitnehmen, entweder als Ebene in der PMTiles-Datei oder als eigene kleine Datei. Anzeige auf der Karte und „voraus an der Route“ mit Entfernung. Daten von Google lassen sich nicht offline nutzen.
 - Wetter (Simon, 2026-12-19): Vorhersage vor der Fahrt laden (z. B. Open-Meteo, ohne Konto und Schlüssel), stündlich entlang der Route: Wind und Gegenwindanteil, Regen, Temperatur. Im Online-Modus gelegentlich nachladen (z. B. alle 30–60 min), sonst gilt die letzte Vorhersage mit Zeitstempel. Dauerhaft online muss man dafür nicht sein. Nachteil: Position geht an einen fremden Server (Kapitel 2).
-- SRAM AXS über BLE (Simon, 2026-12-19, Cube mit Rival AXS 1x13): Offiziell gibt SRAM Gang und Akku nur über ANT+ an Radcomputer weiter. Über BLE nur inoffiziell und nachgebaut: Akkustand steht in den BLE-Werbepaketen (ohne Verbindung, nur wenn das Bauteil wach ist), Gang über eine eigene GATT-Verbindung zum Schaltwerk (das nimmt nur eine Verbindung an, AXS-App muss zu sein; z. B. BikeCompanion, Projekt `r0adkll/cassette`). Kann mit jeder SRAM-Firmware brechen. Akku aus den Werbepaketen ist der einfachere erste Schritt.
+- Gang der SRAM AXS über BLE (Simon, 2026-12-19): Offiziell nur über ANT+. Inoffiziell über eine eigene GATT-Verbindung zum Schaltwerk (nimmt nur eine Verbindung an, AXS-App muss zu sein; z. B. BikeCompanion, `r0adkll/cassette`). Nachgebaut, kann mit jeder SRAM-Firmware brechen. Akkustand ist schon AP20/SEN-7.
