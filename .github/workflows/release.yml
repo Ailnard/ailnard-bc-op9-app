@@ -21,6 +21,8 @@ jobs:
       HAS_PLAY_KEY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # volle Historie und Tags für die Release-Beschreibung
 
       - uses: actions/setup-java@v6
         with:
@@ -57,9 +59,10 @@ jobs:
           cp app/build/outputs/apk/github/release/app-github-release.apk ailnard-bikecomputer.apk
           cp app/build/outputs/bundle/playRelease/app-play-release.aab "ailnard-bikecomputer-play-${VERSION}.aab"
           echo "PLAY_AAB=ailnard-bikecomputer-play-${VERSION}.aab" >> "$GITHUB_ENV"
+          bash .github/scripts/release-notes.sh "$VERSION" > "$RUNNER_TEMP/notes.md"
           gh release create "v${VERSION}" ailnard-bikecomputer.apk "ailnard-bikecomputer-play-${VERSION}.aab" \
             --title "v${VERSION}" \
-            --notes "$(git log -1 --pretty=%s)" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             --latest
 
       # Runs once the secret PLAY_SERVICE_ACCOUNT_JSON exists. The very first
