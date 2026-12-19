@@ -40,15 +40,17 @@ data class AxsBattery(val millivolts: Int, val reportedStatus: AxsBatteryStatus?
     val isPack: Boolean get() = millivolts >= AxsAdvertParser.PACK_MIN_MV
 
     /**
-     * Zustand für Anzeige und Warnung: der gemeldete, sonst nach SRAMs Schwellen
-     * (Prozent: über 20 gut, 6–20 niedrig, 1–5 kritisch; Knopfzelle: über 2,4 V gut, über 2,2 V niedrig).
+     * Zustand für Anzeige und Warnung. Mit Prozentangabe nach SRAMs Schwellen (über 20 gut, 6–20 niedrig,
+     * 1–5 kritisch), weil Simons Rival-Schaltwerk bei 65 % „niedrig“ meldete (Test 2026-12-19).
+     * Ohne Prozent der gemeldete Zustand, sonst die Spannung der Knopfzelle (über 2,4 V gut, über 2,2 V niedrig).
      * `null`, wenn sich nichts ableiten lässt.
      */
     val status: AxsBatteryStatus?
-        get() = reportedStatus ?: when {
+        get() = when {
             percent != null && percent > 20 -> AxsBatteryStatus.OK
             percent != null && percent >= 6 -> AxsBatteryStatus.LOW
             percent != null && percent >= 1 -> AxsBatteryStatus.CRITICAL
+            reportedStatus != null -> reportedStatus
             isPack -> null
             millivolts > 2400 -> AxsBatteryStatus.OK
             millivolts > 2200 -> AxsBatteryStatus.LOW

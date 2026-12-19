@@ -70,8 +70,10 @@ class AxsAdvertTest {
         assertEquals(AxsBatteryStatus.LOW, b.copy(percent = 20).status)
         assertEquals(AxsBatteryStatus.CRITICAL, b.copy(percent = 5).status)
         assertNull(b.copy(percent = null).status)
-        // Gemeldeter Zustand geht vor (Hysterese im Teil).
-        assertEquals(AxsBatteryStatus.LOW, AxsBattery(7520, AxsBatteryStatus.LOW, 22).status)
+        // Mit Prozent zählen die Prozent: Simons Schaltwerk meldete bei 65 % „niedrig“.
+        assertEquals(AxsBatteryStatus.OK, AxsBattery(7790, AxsBatteryStatus.LOW, 65).status)
+        // Ohne Prozent gilt der gemeldete Zustand, auch bei einer Knopfzelle mit guter Spannung.
+        assertEquals(AxsBatteryStatus.LOW, AxsBattery(2900, AxsBatteryStatus.LOW, null).status)
     }
 
     @Test
