@@ -55,6 +55,7 @@ import io.github.ailnard.bikecomputer.recording.RecordingPanel
 import io.github.ailnard.bikecomputer.recording.ResumeTick
 import io.github.ailnard.bikecomputer.recording.RecordingService
 import io.github.ailnard.bikecomputer.sensors.SensorScreen
+import io.github.ailnard.bikecomputer.sensors.AxsMonitor
 import io.github.ailnard.bikecomputer.rides.RideListScreen
 import io.github.ailnard.bikecomputer.map.MapPage
 import io.github.ailnard.bikecomputer.map.MapScreen
@@ -188,9 +189,24 @@ fun MainPager(menu: @Composable () -> Unit) {
         }
         // Abweichung von der Route über jeder Seite (KAR-4).
         if (status.running && status.offRoute) OffRouteBanner(status.route?.offRouteM, Modifier.align(Alignment.TopCenter))
+        // AXS-Akku niedrig (SEN-7) während der Fahrt; Tippen blendet aus.
+        val axsWarning by AxsMonitor.warning.collectAsState()
+        if (running) axsWarning?.let { AxsWarningBanner(it, Modifier.align(Alignment.BottomCenter)) }
         // Speicherfehler über jeder Seite, auch nach dem Beenden; Tippen blendet aus.
         status.storageError?.let { StorageErrorBanner(it, Modifier.align(Alignment.BottomCenter)) }
     }
+}
+
+@Composable
+private fun AxsWarningBanner(text: String, modifier: Modifier) {
+    Text(
+        text,
+        modifier.fillMaxWidth().background(Color(0xFFD00000)).clickable { AxsMonitor.dismissWarning() }.padding(vertical = 12.dp),
+        color = Color.White,
+        fontSize = 22.sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

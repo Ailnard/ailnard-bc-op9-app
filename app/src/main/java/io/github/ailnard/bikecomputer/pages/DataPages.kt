@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.ailnard.bikecomputer.core.NextTurn
 import io.github.ailnard.bikecomputer.core.DataField
+import io.github.ailnard.bikecomputer.sensors.AxsMonitor
 import io.github.ailnard.bikecomputer.core.DataFields
 import io.github.ailnard.bikecomputer.core.DisplayContext
 import io.github.ailnard.bikecomputer.core.RideState
@@ -87,12 +88,14 @@ private fun takeSnapshot(context: Context): PageSnapshot {
         ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         ?.takeIf { it in 0..100 }
     val settings = DisplaySettingsStore.settings.value
+    AxsMonitor.load(context)
     val ctx = DisplayContext(
         nowMs = System.currentTimeMillis(),
         phoneBatteryPercent = battery,
         powerZones = settings.powerZones,
         heartRateZones = settings.heartRateZones,
         route = status.route,
+        axsBattery = AxsMonitor.fieldReading()?.battery,
     )
     return PageSnapshot(status.stats, ctx, status.simulated, status.nextTurn)
 }
@@ -196,7 +199,7 @@ private fun FieldCell(field: DataField, snapshot: PageSnapshot, modifier: Modifi
         DataField.HEART_RATE, DataField.HEART_RATE_ZONE -> snapshot.ctx.heartRateZones
         else -> snapshot.ctx.powerZones
     }
-    val zoneColor = value.zone?.let { zoneColor(it, zones?.count ?: 7) }
+    val zoneColor = if (value.warning) Color(0xFFD00000) else value.zone?.let { zoneColor(it, zones?.count ?: 7) }
     Row(modifier) {
         // Zonen haben Farbe und Zahl (ANZ-4): Farbbalken links, Zahl in der Beschriftung.
         Box(Modifier.width(8.dp).fillMaxHeight().background(zoneColor ?: LocalPageColors.current.background))

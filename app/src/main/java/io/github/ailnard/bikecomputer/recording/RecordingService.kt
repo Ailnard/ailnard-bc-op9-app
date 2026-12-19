@@ -47,6 +47,7 @@ import io.github.ailnard.bikecomputer.training.WorkoutSession
 import io.github.ailnard.bikecomputer.core.Sample
 import io.github.ailnard.bikecomputer.core.SensorType
 import io.github.ailnard.bikecomputer.core.Simulator
+import io.github.ailnard.bikecomputer.sensors.AxsScanner
 import io.github.ailnard.bikecomputer.sensors.SensorConnections
 import io.github.ailnard.bikecomputer.sensors.SensorStore
 import kotlinx.coroutines.CoroutineScope
@@ -212,6 +213,7 @@ class RecordingService : Service() {
         }
     }
     private var sensors: SensorConnections? = null
+    private var axsScanner: AxsScanner? = null
     private var sensorJob: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -382,6 +384,8 @@ class RecordingService : Service() {
         val known = SensorStore.sensors.value
         val conn = SensorConnections(this, sensorListener)
         sensors = conn
+        // SRAM AXS nur mithören, auch ohne gekoppelte Sensoren (SEN-7).
+        axsScanner = AxsScanner(this) { signals.play(Signals.Kind.LOW_BATTERY) }.also { it.start() }
         if (known.isEmpty()) return
         sensorJob = scope.launch {
             conn.connected.collect { set ->
@@ -399,6 +403,8 @@ class RecordingService : Service() {
         sensorJob = null
         sensors?.stop()
         sensors = null
+        axsScanner?.stop()
+        axsScanner = null
         listOf(heartRate, power, cadenceOwnSensor, cadencePowerMeter).forEach { it.clear() }
         leftBalance.clear()
         simulatorJob?.cancel()

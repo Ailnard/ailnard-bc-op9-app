@@ -19,11 +19,11 @@ import kotlinx.coroutines.flow.StateFlow
 data class FoundSensor(val address: String, val name: String, val type: SensorType, val rssi: Int)
 
 /**
- * Sucht 15 s lang nach Sensoren, die einen der unterstützten Dienste anbieten.
+ * Sucht 15 s lang nach Sensoren, die einen der unterstützten Dienste anbieten, und hört dabei die SRAM AXS mit.
  * Braucht die Berechtigung BLUETOOTH_SCAN; die prüft die Oberfläche vorher.
  */
 @SuppressLint("MissingPermission")
-class SensorScanner(context: Context) {
+class SensorScanner(private val context: Context) {
     companion object {
         private const val TAG = "SensorScanner"
         private const val SCAN_MS = 15_000L
@@ -41,6 +41,8 @@ class SensorScanner(context: Context) {
 
     private val callback = object : ScanCallback() {
         override fun onScanResult(callbackType: Int, result: ScanResult) {
+            // SRAM AXS wird nicht gekoppelt, nur der Akkustand gemerkt (SEN-7).
+            AxsMonitor.onScanResult(context, result)
             val uuids = result.scanRecord?.serviceUuids.orEmpty().map { it.uuid }
             val type = SensorType.entries.firstOrNull { it.service in uuids } ?: return
             val name = result.scanRecord?.deviceName ?: "Unbekannter Sensor"
@@ -58,7 +60,8 @@ class SensorScanner(context: Context) {
         val scanner = adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner ?: return
         if (_scanning.value) return
         _found.value = emptyList()
-        val filters = SensorType.entries.map { ScanFilter.Builder().setServiceUuid(ParcelUuid(it.service)).build() }
+        val filters = SensorType.entries.map { ScanFilter.Builder().setServiceUuid(ParcelUuid(it.service)).build() } +
+            AxsMonitor.scanFilters()
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         try {
             scanner.startScan(filters, settings, callback)
