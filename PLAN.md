@@ -260,6 +260,29 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 2. [T] Routenwechsel: eigene Temp-Datei je Vorgang, Prüfung „alte Route noch aktiv“ und Austausch unter derselben Sperre (`route/RouteStore`)
 3. [T] Speicherfehler während der Fahrt und beim Beenden am Lenker anzeigen statt nur im Android-Log
 
+## Stufe 5: Ergänzungen nach Edge-Vorbild
+
+Aufgenommen am 2026-12-19 (Abgleich mit Garmin Edge 1060). Reihenfolge und Schritte werden vor Baubeginn verfeinert.
+
+### [ ] AP17 Weitere Felder und automatische Runde (S)
+1. [ ] `core`: IF, TSS, kJ, Kalorien, Schnitt-Trittfrequenz, Runden- und Maximalwerte (Tests)
+2. [ ] Felder in der Seitenauswahl, Ersatzfelder ohne Leistungsmesser
+3. [ ] Automatische Runde nach Distanz oder Position (`core`, Test)
+
+**Deckt ab:** ANZ-2 (Ergänzung), ANZ-7, REC-7
+
+### [ ] AP18 Erinnerungen und Alarme (S)
+1. [ ] `core`: Erinnerungsplaner (Zeit/Distanz), Bereichsalarme mit Wiederholsperre (Tests)
+2. [ ] Einstellungen und Anzeige mit Ton, Vibration, hellem Display
+
+**Deckt ab:** ALM-1, ALM-2
+
+### [ ] AP19 Anstiege und Ankunftszeit (M)
+1. [ ] `core`: Anstiegserkennung aus dem Routenprofil, Fortschritt im Anstieg, Schätzung von Restfahrzeit und Ankunft, Sonnenuntergang aus Position und Datum (Tests)
+2. [ ] Felder Restfahrzeit, Ankunftszeit, Zeit bis Sonnenuntergang, Warnung bei Ankunft nach Sonnenuntergang; Anstiegsseite mit Profil und Liste
+
+**Deckt ab:** KAR-6, NAV-6, ALM-3
+
 ## Ideen für später
 
 Nur sammeln, nicht bauen:
