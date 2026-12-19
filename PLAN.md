@@ -260,6 +260,35 @@ Voraussetzung auf dem Handy: BRouter-App (`btools.routingapp`, Play oder F-Droid
 2. [T] Routenwechsel: eigene Temp-Datei je Vorgang, Prüfung „alte Route noch aktiv“ und Austausch unter derselben Sperre (`route/RouteStore`)
 3. [T] Speicherfehler während der Fahrt und beim Beenden am Lenker anzeigen statt nur im Android-Log
 
+## Stufe 5: Ergänzungen nach Edge-Vorbild
+
+Aufgenommen am 2026-12-19 (Abgleich mit Garmin Edge 1060). Reihenfolge und Schritte werden vor Baubeginn verfeinert.
+
+### [ ] AP17 Weitere Felder und automatische Runde (S)
+1. [ ] `core`: IF, TSS, kJ, Kalorien, Schnitt-Trittfrequenz, Runden- und Maximalwerte (Tests)
+2. [ ] Felder in der Seitenauswahl, Ersatzfelder ohne Leistungsmesser
+3. [ ] Automatische Runde nach Distanz oder Position (`core`, Test)
+
+**Deckt ab:** ANZ-2 (Ergänzung), ANZ-7, REC-7
+
+### [ ] AP18 Erinnerungen und Alarme (S)
+1. [ ] `core`: Erinnerungsplaner (Zeit/Distanz), Bereichsalarme mit Wiederholsperre (Tests)
+2. [ ] Einstellungen und Anzeige mit Ton, Vibration, hellem Display
+
+**Deckt ab:** ALM-1, ALM-2
+
+### [ ] AP19 Anstiege und Ankunftszeit (M)
+1. [ ] `core`: Anstiegserkennung aus dem Routenprofil, Fortschritt im Anstieg, Schätzung von Restfahrzeit und Ankunft, Sonnenuntergang aus Position und Datum (Tests)
+2. [ ] Felder Restfahrzeit, Ankunftszeit, Zeit bis Sonnenuntergang, Warnung bei Ankunft nach Sonnenuntergang; Anstiegsseite mit Profil und Liste
+
+**Deckt ab:** KAR-6, NAV-6, ALM-3
+
+### [ ] AP20 Akkustand SRAM AXS (S)
+1. [ ] `core`: Leser für die Herstellerdaten der AXS-Werbepakete (Bauteiltyp, Prozent, Spannung, Warnstufe), Tests mit aufgezeichneten Paketen von Simons Rad. Protokoll aus Vorarbeiten (z. B. `r0adkll/cassette`, `docs/protocol.md`), vor Baubeginn prüfen.
+2. [ ] App: gefilterter BLE-Scan mit geringem Stromverbrauch während der Fahrt, Feld „AXS-Akku“, Eintrag in der Sensorliste, Warnung bei niedrigem Stand
+
+**Deckt ab:** SEN-7 · **[T]**: braucht Aufzeichnungen und Test an Simons Cube (Rival AXS 1x13)
+
 ## Ideen für später
 
 Nur sammeln, nicht bauen:
@@ -273,3 +302,8 @@ Nur sammeln, nicht bauen:
 - Zoom auf der Kartenseite während der Fahrt (z. B. zwei große Knöpfe oder Doppeltippen), ohne das Wischen zu stören.
 - Hinweis „Keine Kartendaten an dieser Position“, wenn die Position außerhalb der geladenen Karte liegt (Grenzen stehen im PMTiles-Kopf). Bisher ist die Karte dann nur grau, z. B. mit der Testkarte Florenz in Bayern.
 - Schreiben und `fsync` laufen auf dem Hauptthread. Falls die Oberfläche ruckelt, auf einen eigenen Thread verlegen.
+- Online-/Offline-Modus (Simon, 2026-12-19): Schalter in der App, der festlegt, ob die App überhaupt ins Netz geht, unabhängig vom Flugmodus. Heute hat die `play`-Variante keine INTERNET-Berechtigung (im Manifest entfernt), kann also gar nicht online. Für den Schalter müsste sie INTERNET bekommen (Android vergibt das bei der Installation, man kann es nicht pro Fahrt entziehen); dann laufen alle Netzzugriffe durch eine zentrale Sperre, die im Offline-Modus jede Anfrage ablehnt (Test in `core`). Standard: offline. Kapitel 2 müsste die Ausnahme nennen. Nachteil: eingeschaltetes Mobilfunknetz kostet Akku.
+- Sturzerkennung mit SMS-Alarm (Simon, 2026-12-19): Beschleunigungssensor und Gyroskop über `SensorManager` (keine Berechtigung nötig, ca. 50 Hz). Erkennung: harter Stoß, danach Liegen und Stillstand, dann Countdown mit lautem Ton zum Abbrechen, dann SMS mit Position an hinterlegte Kontakte. Braucht Online-Modus (kein SMS im Flugmodus) und die Berechtigung `SEND_SMS`, die Google Play nur in Ausnahmen erlaubt (eventuell nur im `github`-Flavor oder per SMS-App-Intent mit einem Tippen). Fehlalarme durch Stöße am Lenker, gerade auf Gravel.
+- POIs offline (Simon, 2026-12-19): Wasser, Café, Tankstelle, Werkstatt aus OpenStreetMap vor der Fahrt mitnehmen, entweder als Ebene in der PMTiles-Datei oder als eigene kleine Datei. Anzeige auf der Karte und „voraus an der Route“ mit Entfernung. Daten von Google lassen sich nicht offline nutzen.
+- Wetter (Simon, 2026-12-19): Vorhersage vor der Fahrt laden (z. B. Open-Meteo, ohne Konto und Schlüssel), stündlich entlang der Route: Wind und Gegenwindanteil, Regen, Temperatur. Im Online-Modus gelegentlich nachladen (z. B. alle 30–60 min), sonst gilt die letzte Vorhersage mit Zeitstempel. Dauerhaft online muss man dafür nicht sein. Nachteil: Position geht an einen fremden Server (Kapitel 2).
+- Gang der SRAM AXS über BLE (Simon, 2026-12-19): Offiziell nur über ANT+. Inoffiziell über eine eigene GATT-Verbindung zum Schaltwerk (nimmt nur eine Verbindung an, AXS-App muss zu sein; z. B. BikeCompanion, `r0adkll/cassette`). Nachgebaut, kann mit jeder SRAM-Firmware brechen. Akkustand ist schon AP20/SEN-7.

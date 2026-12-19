@@ -1,6 +1,6 @@
 # Lastenheft: Radcomputer-App für Android
 
-Stand: 17.12.2026 · Arbeitstitel „Radcomputer“ · private Nutzung, ein Nutzer
+Stand: 19.12.2026 · Arbeitstitel „Radcomputer“ · private Nutzung, ein Nutzer
 
 Mit **[ANNAHME]** markierte Punkte hat Simon noch nicht bestätigt. Er ändert sie bei Bedarf vor dem Start.
 
@@ -42,6 +42,7 @@ ANT+, iOS, Play-Store-Veröffentlichung, automatischer Strava-Upload, Live-Segme
 - **REC-4** Nach Absturz, Neustart oder leerem Akku fehlen höchstens 5 Sekunden. Beim nächsten Start bietet die App an, die Fahrt fortzusetzen oder abzuschließen.
 - **REC-5** Automatische Pause bei Stillstand, abschaltbar. Schwellen: unter 2 km/h pausieren, über 4 km/h fortsetzen.
 - **REC-6** Höhenmeter aus dem Luftdrucksensor, sonst aus GPS. Rauschen wird mit einer Schwelle unterdrückt.
+- **REC-7** Automatische Runde nach Distanz (Standard 5 km) oder beim Passieren einer gemerkten Position, abschaltbar **[ANNAHME]**.
 
 ### 4.2 Sensoren (SEN)
 
@@ -58,15 +59,17 @@ ANT+, iOS, Play-Store-Veröffentlichung, automatischer Strava-Upload, Live-Segme
 - **SEN-4** Trittfrequenz aus den Kurbeldaten des Leistungsmessers, wenn kein eigener Sensor vorhanden ist. Zählerüberläufe (16 Bit) und Stillstand werden richtig behandelt.
 - **SEN-5** Nullpunktabgleich des Leistungsmessers (Control Point 0x2A66), wenn der Sensor ihn unterstützt.
 - **SEN-6** Einseitige und beidseitige Leistungsmesser funktionieren. Links/rechts wird angezeigt, wenn vorhanden.
+- **SEN-7** Akkustand der SRAM-AXS-Teile (Schaltwerk, Schalthebel) aus ihren BLE-Werbepaketen, ohne Kopplung und ohne Verbindung. Schaltwerk in Prozent, Schalthebel (Knopfzelle) als Spannung mit Warnstufe. Anzeige als Feld und in der Sensorliste, Warnung bei niedrigem Stand. Das Protokoll ist nicht offiziell, sondern nachgebaut **[ANNAHME]**: Werte gelten nur, solange SRAM es nicht ändert. Die Teile senden nur kurz nach Bewegung oder Tastendruck, deshalb wird der letzte Wert mit Uhrzeit gezeigt.
 
 ### 4.3 Anzeige (ANZ)
 
 - **ANZ-1** Seiten durch Wischen wechseln, je Seite 1 bis 8 Felder, frei belegbar.
-- **ANZ-2** Felder mindestens: Geschwindigkeit, Schnitt, Distanz, Fahrzeit, Uhrzeit, Puls, Pulszone, Leistung (aktuell, 3 s, 10 s, 30 s, Schnitt, Runde, NP), Leistungszone, Trittfrequenz, Höhe, Höhenmeter, Steigung, Handyakku.
+- **ANZ-2** Felder mindestens: Geschwindigkeit, Schnitt, Distanz, Fahrzeit, Uhrzeit, Puls, Pulszone, Leistung (aktuell, 3 s, 10 s, 30 s, Schnitt, Runde, NP), Leistungszone, Trittfrequenz, Höhe, Höhenmeter, Steigung, Handyakku. Dazu: IF, TSS, Arbeit (kJ), Kalorien (aus der Arbeit), Schnitt-Trittfrequenz, Rundenschnitt von Tempo, Puls und Leistung, Maximalwerte von Tempo, Puls und Leistung.
 - **ANZ-3** Reines Schwarz als Hintergrund, weiße Ziffern. Zusätzlich ein helles Sonnendesign.
 - **ANZ-4** Bei 4 Feldern sind die Ziffern mindestens 15 mm hoch. Zonen haben Farbe **und** Zahl.
 - **ANZ-5** Bedienflächen mindestens 14 mm, bedienbar mit dünnen Handschuhen. Eine Sperre schützt vor Regentropfen.
 - **ANZ-6** FTP, Maximalpuls und Zonen sind einstellbar.
+- **ANZ-7** Ersatzfelder: Ist kein Leistungsmesser verbunden, zeigen Leistungsfelder einen festgelegten Ersatzwert (z. B. Puls statt Leistung, Pulszone statt Leistungszone) **[ANNAHME]**.
 
 ### 4.4 Akku (AKK)
 
@@ -90,6 +93,7 @@ ANT+, iOS, Play-Store-Veröffentlichung, automatischer Strava-Upload, Live-Segme
 - **KAR-3** GPX importieren, auch über „Teilen“ aus anderen Apps. Route deutlich sichtbar, Reststrecke und Resthöhenmeter als Felder.
 - **KAR-4** Warnung bei Abweichung über 40 m für länger als 5 Sekunden. Entwarnung bei Rückkehr.
 - **KAR-5** Höhenprofil der Route mit aktueller Position.
+- **KAR-6** Anstiege voraus: Anstiege der Route werden aus dem Höhenprofil erkannt (Schwelle **[ANNAHME]**: mindestens 500 m lang, im Schnitt mindestens 3 %). Für den aktuellen bzw. nächsten Anstieg: Restlänge, Resthöhenmeter, aktuelle und mittlere Steigung, Profil des Anstiegs mit Abschnitten farbig nach Steigung. Liste der kommenden Anstiege mit Entfernung.
 
 ### 4.7 Training (TRN)
 
@@ -107,6 +111,15 @@ ANT+, iOS, Play-Store-Veröffentlichung, automatischer Strava-Upload, Live-Segme
 - **NAV-3** Offline-Neuberechnung nach Verlassen der Route, zurück zur Route oder direkt zum Ziel.
 - **NAV-4** Ziel auf der Karte wählen, Profile Rennrad und Gravel.
 - **NAV-5** Trainingsvorgabe und Abbiegehinweis passen gleichzeitig auf eine Seite.
+- **NAV-6** Felder Restfahrzeit und Ankunftszeit bis zum Ende der Route, geschätzt aus dem bisherigen Schnitt und den Resthöhenmetern **[ANNAHME]**.
+
+### 4.9 Erinnerungen und Alarme (ALM)
+
+Alle Alarme mit Ton, Vibration und hellem Display (wie AKK-3), einzeln abschaltbar.
+
+- **ALM-1** Erinnerung an Essen und Trinken nach Zeit oder Distanz, Abstände einstellbar (Standard **[ANNAHME]**: Trinken alle 20 min, Essen alle 45 min). Bestätigen mit einem Tippen.
+- **ALM-2** Bereichsalarme für Puls und Leistung (Ober- und Untergrenze), unabhängig vom Training. Während einer Trainingseinheit gelten die Ziele der Einheit (TRN-3). Ein Alarm wiederholt sich frühestens nach 60 s **[ANNAHME]**.
+- **ALM-3** Warnung, wenn die geschätzte Ankunft (NAV-6) nach Sonnenuntergang liegt. Sonnenuntergang wird offline aus Position und Datum berechnet. Feld „Zeit bis Sonnenuntergang“.
 
 ## 5. Technische Vorgaben
 
