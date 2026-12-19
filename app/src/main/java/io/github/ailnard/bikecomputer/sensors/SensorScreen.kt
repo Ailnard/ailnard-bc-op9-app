@@ -174,7 +174,13 @@ private fun AxsRow(c: AxsComponent) {
     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
         Text(c.label + " · " + value, color = if (low) MaterialTheme.colorScheme.error else Color.Unspecified)
         Text(
-            listOfNotNull(b.status?.label, time?.let { "zuletzt $it" }, c.address).joinToString(" · "),
+            listOfNotNull(
+                b.status?.label,
+                // Zur Prüfung: Weicht der vom Teil gemeldete Zustand ab, steht er dabei.
+                b.reportedStatus?.takeIf { it != b.status }?.let { "Teil meldet: ${it.label}" },
+                time?.let { "zuletzt $it" },
+                c.address,
+            ).joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
         )
     }
