@@ -28,6 +28,8 @@ class Signals(private val context: Context) {
         TURN_PREPARE(longArrayOf(0, 150, 150, 150), ToneGenerator.TONE_PROP_BEEP2, 500),
         /** Jetzt abbiegen (etwa 50 m): ein langer Ton. */
         TURN_NOW(longArrayOf(0, 700), ToneGenerator.TONE_CDMA_ALERT_NETWORK_LITE, 700),
+        /** AXS-Akku niedrig (SEN-7): zwei lange Töne. */
+        LOW_BATTERY(longArrayOf(0, 400, 300, 400), ToneGenerator.TONE_CDMA_ALERT_NETWORK_LITE, 900),
         /** Einheit beendet. */
         FINISHED(longArrayOf(0, 300, 150, 300, 150, 800), ToneGenerator.TONE_CDMA_CONFIRM, 1_200),
     }

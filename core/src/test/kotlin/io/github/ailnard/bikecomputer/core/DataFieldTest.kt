@@ -59,6 +59,16 @@ class DataFieldTest {
     }
 
     @Test
+    fun axsBattery() {
+        fun axs(b: AxsBattery?) = DataFields.format(DataField.AXS_BATTERY, null, DisplayContext(nowMs = t0, axsBattery = b))
+        assertEquals(FieldValue(DataFields.MISSING, "%"), axs(null))
+        assertEquals(FieldValue("81", "%"), axs(AxsBattery(7883, AxsBatteryStatus.OK, 81)))
+        assertEquals(FieldValue("19", "%", warning = true), axs(AxsBattery(7479, AxsBatteryStatus.LOW, 19)))
+        assertEquals(FieldValue("2,94", "V"), axs(AxsBattery(2936, null, null)))
+        assertEquals(FieldValue("2,30", "V", warning = true), axs(AxsBattery(2300, null, null)))
+    }
+
+    @Test
     fun missingValuesShowDash() {
         val s = stats(speed = null, heartRate = null, power = null, power3s = null, grade = null, balance = null)
         val bare = DisplayContext(nowMs = t0, zone = berlin)

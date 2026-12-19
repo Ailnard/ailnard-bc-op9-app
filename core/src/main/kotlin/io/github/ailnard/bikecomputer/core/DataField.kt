@@ -30,6 +30,8 @@ enum class DataField(val label: String, val unit: String) {
     PHONE_BATTERY("Handyakku", "%"),
     ROUTE_REMAINING("Reststrecke", "km"),
     ROUTE_REMAINING_CLIMB("Rest-Höhenmeter", "m"),
+    /** Schaltwerk in %, ohne Prozentangabe (Knopfzelle) in Volt (SEN-7). */
+    AXS_BATTERY("AXS-Akku", "%"),
 }
 
 /** Was außer den Fahrtwerten in die Anzeige eingeht. */
@@ -41,10 +43,15 @@ data class DisplayContext(
     val heartRateZones: ZoneModel? = null,
     /** Position auf der importierten Route (KAR-3), `null` ohne Route oder Position. */
     val route: RouteMatch? = null,
+    /** Letzter Akkustand der SRAM AXS (SEN-7), `null` ohne Meldung. */
+    val axsBattery: AxsBattery? = null,
 )
 
-/** Fertig formatierter Feldinhalt. [zone] ist gesetzt, wenn das Feld eine Zonenfarbe bekommt (ANZ-4). */
-data class FieldValue(val text: String, val unit: String, val zone: Int? = null)
+/**
+ * Fertig formatierter Feldinhalt. [zone] ist gesetzt, wenn das Feld eine Zonenfarbe bekommt (ANZ-4).
+ * [warning]: Wert ist kritisch (z. B. AXS-Akku niedrig), die Anzeige markiert ihn rot.
+ */
+data class FieldValue(val text: String, val unit: String, val zone: Int? = null, val warning: Boolean = false)
 
 object DataFields {
     /** Anzeige für einen fehlenden Wert. */
@@ -82,6 +89,17 @@ object DataFields {
             DataField.GRADE -> v(stats?.gradePercent?.roundToInt()?.toString())
             DataField.ROUTE_REMAINING -> v(ctx.route?.remainingM?.let { distanceKm(it) })
             DataField.ROUTE_REMAINING_CLIMB -> v(ctx.route?.remainingClimbM?.roundToInt()?.toString())
+            DataField.AXS_BATTERY -> axs(ctx.axsBattery)
+        }
+    }
+
+    /** Prozent, sonst Spannung in Volt (Knopfzelle). Warnung bei niedrigem Stand. */
+    private fun axs(b: AxsBattery?): FieldValue {
+        val warn = b?.status == AxsBatteryStatus.LOW || b?.status == AxsBatteryStatus.CRITICAL
+        return when {
+            b == null -> FieldValue(MISSING, "%")
+            b.percent != null -> FieldValue(b.percent.toString(), "%", warning = warn)
+            else -> FieldValue("%.2f".format(DE, b.millivolts / 1000.0), "V", warning = warn)
         }
     }
 

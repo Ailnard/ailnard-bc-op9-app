@@ -36,7 +36,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.ailnard.bikecomputer.core.AxsBatteryBook
+import io.github.ailnard.bikecomputer.core.AxsComponent
 import io.github.ailnard.bikecomputer.core.KnownSensor
+import androidx.compose.ui.graphics.Color
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import io.github.ailnard.bikecomputer.recording.RecordingService
 
 private val BT_PERMISSIONS = arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -55,6 +62,8 @@ fun SensorScreen(onBack: () -> Unit) {
     val recording by RecordingService.status.collectAsState()
     val found by scanner.found.collectAsState()
     val scanning by scanner.scanning.collectAsState()
+    remember { AxsMonitor.load(context); true }
+    val axs by AxsMonitor.components.collectAsState()
     var message by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<KnownSensor?>(null) }
 
@@ -91,6 +100,18 @@ fun SensorScreen(onBack: () -> Unit) {
             }
             HorizontalDivider()
         }
+
+        Spacer(Modifier.height(24.dp))
+        Text("SRAM AXS (nur Akkustand)", style = MaterialTheme.typography.titleMedium)
+        val withBattery = axs.filter { it.battery != null }
+        if (withBattery.isEmpty()) {
+            Text(
+                "Noch nichts empfangen. Bei laufender Suche oder Fahrt das Rad kurz bewegen. " +
+                    "Die AXS-App muss geschlossen sein.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        withBattery.forEach { c -> AxsRow(c) }
 
         Spacer(Modifier.height(24.dp))
         Button(
@@ -136,4 +157,26 @@ fun SensorScreen(onBack: () -> Unit) {
             dismissButton = { TextButton(onClick = { renaming = null }) { Text("Abbrechen") } },
         )
     }
+}
+
+/** Ein AXS-Teil mit letztem Akkustand und Uhrzeit (SEN-7). */
+@Composable
+private fun AxsRow(c: AxsComponent) {
+    val b = c.battery ?: return
+    val de = Locale.GERMANY
+    val volts = "%.2f V".format(de, b.millivolts / 1000.0)
+    val value = b.percent?.let { "$it % ($volts)" } ?: volts
+    val time = c.batteryTimeMs?.let {
+        val t = Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())
+        DateTimeFormatter.ofPattern("d.M. HH:mm", de).format(t)
+    }
+    val low = AxsBatteryBook.isLow(c)
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        Text(c.label + " · " + value, color = if (low) MaterialTheme.colorScheme.error else Color.Unspecified)
+        Text(
+            listOfNotNull(b.status?.label, time?.let { "zuletzt $it" }, c.address).joinToString(" · "),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    HorizontalDivider()
 }
