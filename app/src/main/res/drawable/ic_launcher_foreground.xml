@@ -1,9 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App-Logo „Tacho“: weißer Tachobogen, oranger Zeiger. Hintergrund: @color/ic_launcher_background -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,34a20,20 0,1 0,0.01 0zM54,40a14,14 0,1 1,-0.01 0z" />
+        android:pathData="M33.22,70 A24,24 0 1,1 74.78,70"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M54,58 L66.86,42.68"
+        android:strokeColor="#FF9F1C"
+        android:strokeWidth="4.5"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FF9F1C"
+        android:pathData="M54,58m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
 </vector>
